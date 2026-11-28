@@ -586,10 +586,6 @@ body.modal-aberto {
 }
 
 /* Estilo para modais maiores, como o de relatórios */
-.modal-content.modal-large {
-  max-width: 800px;
-}
-
 /* NOVO: Fixa o topo do modal de extrato de patrimônio (Fim do vaivém vertical nas setas) */
 #modalDetalhesPatrimonio .modal-content {
   margin: 50px auto auto auto !important;
