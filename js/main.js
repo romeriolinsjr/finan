@@ -360,9 +360,6 @@ document.addEventListener("DOMContentLoaded", () => {
           elements.searchInput.value,
           ui.renderizarTransacoesDoMes,
         );
-
-      if (elements.modalConsultarTerceiros.style.display === "flex")
-        third.renderizarDividasDoMes();
     };
 
     // 1. ESCUTA DO DOCUMENTO DO USUÁRIO (Restaura e mantém Data da Última Alteração)
@@ -698,16 +695,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (await third.adicionarNovaDividaTerceiro(d)) {
         alert("Dívida cadastrada com sucesso!");
 
-        const returnTo = elements.modalNovaTransacao.dataset.returnTo;
-        elements.modalNovaTransacao.dataset.returnTo = "";
-
         ui.fecharModalEspecifico(elements.modalNovaTransacao);
-
-        // PADRONIZAÇÃO: Se veio da consulta, reabre a consulta atualizada
-        if (returnTo === "modalConsultarTerceiros") {
-          third.renderizarDividasDoMes();
-          ui.abrirModalEspecifico(elements.modalConsultarTerceiros);
-        }
       }
       return;
     }
@@ -1401,45 +1389,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Cadastro de Nova despesa a partir da Consulta
-  if (elements.btnAbrirCadastroTerceiros) {
-    elements.btnAbrirCadastroTerceiros.addEventListener("click", () => {
-      ui.fecharModalEspecifico(elements.modalConsultarTerceiros);
-      elements.modalNovaTransacao.dataset.returnTo = "modalConsultarTerceiros";
-      state.isEditMode = false;
-      state.editingTransactionId = null;
-      state.editingSerieId = null;
-      state.isModoTerceiros = true;
-
-      // Define o título específico para terceiros
-      if (elements.modalHeaderNovaTransacao) {
-        elements.modalHeaderNovaTransacao.textContent =
-          "Nova despesa de terceiro";
-      }
-
-      ui.abrirModalEspecifico(elements.modalNovaTransacao, null, "transacao", {
-        resetModalNovaTransacao: trans.resetModalNovaTransacao,
-        preencherModalParaEdicao: trans.preencherModalParaEdicao,
-      });
-    });
-  }
-
-  // Navegação de Meses nas Dívidas
-  elements.btnTerceirosAnterior.addEventListener("click", () => {
-    state.dividasTerceirosDate.setMonth(
-      state.dividasTerceirosDate.getMonth() - 1,
-    );
-    third.renderizarDividasDoMes();
-  });
-
-  elements.btnTerceirosProximo.addEventListener("click", () => {
-    state.dividasTerceirosDate.setMonth(
-      state.dividasTerceirosDate.getMonth() + 1,
-    );
-    third.renderizarDividasDoMes();
-  });
-
-  // --- INTERATIVIDADE DE DÍVIDAS DE TERCEIROS (MODAL E HOME) ---
+  // --- INTERATIVIDADE DE DÍVIDAS DE TERCEIROS (HOME) ---
   const handlerInteracaoTerceiros = (e) => {
     if (e.target.classList.contains("master-checkbox-pessoa")) {
       e.stopPropagation();
@@ -1470,10 +1420,8 @@ document.addEventListener("DOMContentLoaded", () => {
         );
     } else if (e.target.closest(".btn-edit-divida")) {
       const d = state.dividasTerceiros.find((x) => x.id === id);
-      const callbackFechar = () => {
-        ui.fecharModalEspecifico(elements.modalConsultarTerceiros);
-        // Se estiver na Home, não precisa fechar nada, o modo já é 'terceiros'
-      };
+      // Na Home não há consulta a fechar (o antigo modal de terceiros foi removido)
+      const callbackFechar = () => {};
       if (d && d.frequencia === "unica")
         third.abrirModalEdicaoDivida(
           id,
@@ -1491,11 +1439,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
-  if (elements.listaDividasTerceirosUl)
-    elements.listaDividasTerceirosUl.addEventListener(
-      "click",
-      handlerInteracaoTerceiros,
-    );
   if (elements.listaDividasTerceirosHomeUl)
     elements.listaDividasTerceirosHomeUl.addEventListener(
       "click",
@@ -1633,22 +1576,6 @@ document.addEventListener("DOMContentLoaded", () => {
     );
   }
 
-  // --- NOVO: Gerenciamento de Pessoas (Ajustado para o novo local no rodapé) ---
-  const btnPessoas = document.getElementById("btnAbrirConsultaPessoas");
-  if (btnPessoas) {
-    btnPessoas.addEventListener("click", () => {
-      ui.fecharModalEspecifico(elements.modalConsultarTerceiros);
-      ui.abrirModalEspecifico(
-        elements.modalGerenciarPessoas,
-        null,
-        "gerenciarPessoas",
-        {
-          renderizarListaPessoas: third.renderizarListaPessoas,
-        },
-      );
-    });
-  }
-
   elements.btnAbrirModalCadastroPessoaDirect.addEventListener("click", () => {
     ui.fecharModalEspecifico(elements.modalGerenciarPessoas);
     elements.modalCadastrarPessoa.dataset.returnTo = "modalGerenciarPessoas";
@@ -1700,7 +1627,7 @@ document.addEventListener("DOMContentLoaded", () => {
         third.abrirModalEdicaoDivida(
           itemId,
           "unica",
-          () => ui.fecharModalEspecifico(elements.modalConsultarTerceiros),
+          () => {}, // Sem consulta a fechar (o antigo modal de terceiros foi removido)
           ui.abrirModalEspecifico,
         );
       else {
@@ -1788,7 +1715,7 @@ document.addEventListener("DOMContentLoaded", () => {
         third.abrirModalEdicaoDivida(
           itemId,
           "serie",
-          () => ui.fecharModalEspecifico(elements.modalConsultarTerceiros),
+          () => {}, // Sem consulta a fechar (o antigo modal de terceiros foi removido)
           ui.abrirModalEspecifico,
         );
       } else {

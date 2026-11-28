@@ -1273,24 +1273,7 @@ body.modal-aberto {
   color: #333;
 }
 
-/* NOVO: Define uma altura fixa para o modal de consulta de dívidas */
-#modalConsultarTerceiros .modal-content {
-  height: 70vh; /* Define a altura como 70% da altura da tela */
-}
-
-/* NOVO: Alinha os itens do rodapé e estiliza o total */
-#modalConsultarTerceiros .modal-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
 /* ESTILOS PARA A LISTA DE DÍVIDAS DE TERCEIROS */
-#listaDividasTerceiros {
-  list-style-type: none;
-  padding: 0;
-}
-
 .divida-terceiro-item {
   padding: 15px;
   border-bottom: 1px solid #eee;

@@ -9,37 +9,19 @@ import {
 } from "./utils.js";
 
 export function renderizarDividasDoMes() {
-  const isHomeContext = state.modoVisualizacao === "terceiros";
+  // Só renderiza no contexto Despesas de terceiros da Home (o antigo modal de consulta foi removido)
+  if (state.modoVisualizacao !== "terceiros") return;
 
-  const listaUl = isHomeContext
-    ? elements.listaDividasTerceirosHomeUl
-    : elements.listaDividasTerceirosUl;
-  const tituloEl = isHomeContext
-    ? document.querySelector("#headerContextTerceiros h2")
-    : elements.terceirosTitulo;
-  const resumoEl = isHomeContext
-    ? elements.resumoDividasTerceirosHome
-    : elements.resumoDividasTerceiros;
+  const listaUl = elements.listaDividasTerceirosHomeUl;
+  const tituloEl = document.querySelector("#headerContextTerceiros h2");
+  const resumoEl = elements.resumoDividasTerceirosHome;
 
   if (!listaUl || !tituloEl || !resumoEl) return;
 
   const mesAno = getMesAnoChave(state.dividasTerceirosDate);
-  const nomeMes = state.dividasTerceirosDate.toLocaleString("pt-BR", {
-    month: "long",
-  });
-  const ano = state.dividasTerceirosDate.getFullYear();
 
-  // Padronização: Na Home e no Modal exibe os novos nomes configurados
-  tituloEl.textContent = isHomeContext
-    ? "Despesas de terceiros"
-    : `Dívidas de ${nomeMes.charAt(0).toUpperCase() + nomeMes.slice(1)}/${ano}`;
-
-  if (elements.btnTerceirosProximo) {
-    const limitDate = new Date();
-    limitDate.setMonth(limitDate.getMonth() + 24);
-    elements.btnTerceirosProximo.disabled =
-      getMesAnoChave(state.dividasTerceirosDate) >= getMesAnoChave(limitDate);
-  }
+  // Na Home o título é sempre "Despesas de terceiros"
+  tituloEl.textContent = "Despesas de terceiros";
 
   const dividasDoMes = state.dividasTerceiros.filter(
     (d) => d.mesAnoReferencia === mesAno,

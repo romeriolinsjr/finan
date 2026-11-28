@@ -21,19 +21,10 @@ export const elements = {
   modalDetalhesSerieTitulo: document.getElementById("modalDetalhesSerieTitulo"),
   listaDetalhesSerieUl: document.getElementById("listaDetalhesSerie"),
   btnDespesasTerceiros: document.getElementById("btnDespesasTerceiros"),
-  modalConsultarTerceiros: document.getElementById("modalConsultarTerceiros"),
-  btnAbrirCadastroTerceiros: document.getElementById(
-    "btnAbrirCadastroTerceiros",
-  ),
   btnAbrirConsultaTerceiros: document.getElementById(
     "btnAbrirConsultaTerceiros",
   ),
-  listaDividasTerceirosUl: document.getElementById("listaDividasTerceiros"),
   // ADICIONADO:
-  terceirosTitulo: document.getElementById("terceirosTitulo"),
-  resumoDividasTerceiros: document.getElementById("resumoDividasTerceiros"),
-  btnTerceirosAnterior: document.getElementById("btnTerceirosAnterior"),
-  btnTerceirosProximo: document.getElementById("btnTerceirosProximo"),
   modalEditarDivida: document.getElementById("modalEditarDivida"),
   modalEditarDividaTitulo: document.getElementById("modalEditarDividaTitulo"),
   dividaEditIdInput: document.getElementById("dividaEditId"),
@@ -268,7 +259,6 @@ export const elements = {
   btnResendVerification: document.getElementById("btnResendVerification"),
   btnSairAuth: document.getElementById("btnSairAuth"),
   // ... (mantenha os outros)
-  btnAbrirConsultaPessoas: document.getElementById("btnAbrirConsultaPessoas"),
   modalGerenciarPessoas: document.getElementById("modalGerenciarPessoas"),
   listaPessoasCadastradasUl: document.getElementById("listaPessoasCadastradas"),
   btnAbrirModalCadastroPessoaDirect: document.getElementById(
