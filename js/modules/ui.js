@@ -185,6 +185,8 @@ export function abrirModalEspecifico(
     const scrollY = window.scrollY || document.documentElement.scrollTop || 0;
     elements.bodyEl.dataset.scrollY = scrollY;
     elements.bodyEl.style.top = `-${scrollY}px`;
+    // Informa à sidebar fixa (computador) quanto a página estava rolada, para ela não pular atrás do modal
+    elements.bodyEl.style.setProperty("--deslocamento-modal", `${scrollY}px`);
     elements.bodyEl.classList.add("modal-aberto");
   }
 }
@@ -198,6 +200,7 @@ export function fecharModalEspecifico(modalElement) {
     const scrollY = parseInt(elements.bodyEl.dataset.scrollY || "0", 10);
     elements.bodyEl.classList.remove("modal-aberto");
     elements.bodyEl.style.top = "";
+    elements.bodyEl.style.removeProperty("--deslocamento-modal");
     delete elements.bodyEl.dataset.scrollY;
     window.scrollTo(0, scrollY);
   }

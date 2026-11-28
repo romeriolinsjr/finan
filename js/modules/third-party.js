@@ -106,6 +106,7 @@ export function renderizarDividasDoMes() {
       const totalPessoa = grupo.dividas.reduce((soma, d) => soma + d.valor, 0);
       const todasReembolsadas = grupo.dividas.every((d) => d.reembolsado);
       const pessoaId = grupo.dividas[0].pessoaId;
+      const estaExpandida = state.pessoasTerceirosExpandidas.includes(pessoaId);
 
       const headerPessoa = document.createElement("div");
       headerPessoa.className = "divida-grupo-header";
@@ -115,14 +116,17 @@ export function renderizarDividasDoMes() {
         <div style="display: flex; align-items: center; gap: 10px;">
             <input type="checkbox" class="master-checkbox-pessoa" data-pessoa-id="${pessoaId}" ${todasReembolsadas ? "checked" : ""} style="transform: scale(1.2); cursor: pointer;">
             <h4 style="margin: 0; font-size: 1em; color: #2c3e50;">${grupo.nomePessoa}</h4>
-            <span class="seta-toggle" style="font-size: 0.8em; transition: transform 0.2s;">▶</span>
+            <span class="seta-toggle" style="font-size: 0.8em; transition: transform 0.2s;${estaExpandida ? " transform: rotate(90deg);" : ""}">▶</span>
         </div>
         <span style="font-weight: bold; color: #2c3e50; font-size: 0.95em;">Total: ${formatCurrency(totalPessoa)}</span>
     `;
 
       const containerItens = document.createElement("div");
-      containerItens.className = "divida-grupo-conteudo recolhido";
-      containerItens.style.display = "none";
+      // Pessoas que o usuário deixou abertas continuam abertas ao redesenhar a lista (ex.: após marcar um reembolso)
+      containerItens.className = estaExpandida
+        ? "divida-grupo-conteudo"
+        : "divida-grupo-conteudo recolhido";
+      containerItens.style.display = estaExpandida ? "block" : "none";
       containerItens.id = `grupo-itens-${pessoaId}`;
 
       headerPessoa.addEventListener("click", (e) => {
@@ -132,6 +136,15 @@ export function renderizarDividasDoMes() {
         containerItens.classList.toggle("recolhido", !estaRecolhido);
         containerItens.style.display = estaRecolhido ? "block" : "none";
         seta.style.transform = estaRecolhido ? "rotate(90deg)" : "rotate(0deg)";
+
+        // Anota (ou desanota) a pessoa aberta, para manter o estado nos próximos redesenhos
+        if (estaRecolhido) {
+          if (!state.pessoasTerceirosExpandidas.includes(pessoaId))
+            state.pessoasTerceirosExpandidas.push(pessoaId);
+        } else {
+          state.pessoasTerceirosExpandidas =
+            state.pessoasTerceirosExpandidas.filter((id) => id !== pessoaId);
+        }
       });
 
       listaUl.appendChild(headerPessoa);
