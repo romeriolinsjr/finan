@@ -30,7 +30,7 @@ O Finan ignora o calendário civil puro para focar no **Ciclo do Salário** (ex.
 
 - **Carimbo Mensal:** a tela inicial exibe o "Mês de Referência" carregado no estado global. Toda e qualquer transação cadastrada é carimbada com esse mês, independentemente da data de vencimento. Exemplo: se o usuário recebe o salário em 25 de maio e tem uma conta para pagar em 10 de junho, ele registra essa conta em maio. Ela aparecerá na lista de maio, descontando do saldo de maio.
 
-- **Navegação Blindada:** para evitar o erro de "Month Overflow" (pular meses ao navegar em dias 31), o sistema força o posicionamento no dia 1 de cada mês ao utilizar as setas de navegação ou o botão "Hoje".
+- **Navegação Blindada (🔄 28/11/2026):** para evitar o erro de "Month Overflow" (pular meses ao navegar em dias 31), o sistema força o posicionamento no dia 1 de cada mês ao utilizar as setas de navegação, o botão "Hoje" e o seletor de mês. **Pendente:** a âncora nasce como *new Date()* (dia de hoje, em *state.js*) e nada a leva ao dia 1 ao abrir o app; uma série criada num dia 29, 30 ou 31 antes de qualquer navegação pode pular um mês (ex.: 31/01 + 1 mês vira 03/03). As datas civis de cada parcela (*dataRef.setMonth*, em *adicionarNovasTransacoes*) têm o mesmo risco.
 
 - **Data Local do Dispositivo (🆕 2/9/2026):** os formulários são pré-preenchidos com a **data local do dispositivo**, e não com *toISOString()*. O uso do padrão UTC fazia o app pular para o dia seguinte após as 21h. Qualquer nova rotina de data deve seguir esse mesmo critério.
 
@@ -38,7 +38,7 @@ O Finan ignora o calendário civil puro para focar no **Ciclo do Salário** (ex.
 
 - **Os cinco ponteiros temporais do estado (🔄 28/11/2026):** além da âncora, o *state.js* mantém ponteiros próprios para outros contextos — **state.reportDate** (Relatórios), **state.currentFaturaDate** (fatura do cartão, inicializado como *null*), **state.dividasTerceirosDate** (Despesas de terceiros) e **state.currentPatrimonioExtratoDate** (folheação do extrato do item no Patrimônio). **Faturas e extrato do Patrimônio navegam de forma independente**: folhear uma fatura ou o extrato de um ativo altera apenas o ponteiro daquele contexto e preserva o mês de onde o usuário partiu na Home. **Relatórios e Despesas de terceiros acompanham a Home**: *popularModalRelatorio* (*reports.js*) e *renderizarTransacoesDoMes* (*ui.js*) copiam *state.currentDate* para *state.reportDate* e *state.dividasTerceirosDate* a cada exibição, e o mês é trocado pela barra fixa do topo. Não unificar esses ponteiros sem decisão expressa do usuário. *Esta redação substitui a anterior: a navegação independente de Relatórios e Terceiros existia apenas nas setas dos modais legados, removidos no Lote 3 da auditoria.*
 
-- **Carimbo das novas transações:** o mês gravado vem de *state.currentDate*, salvo na adição rápida dentro de uma fatura (*state.isQuickAddMode* com *state.currentFaturaDate*), em que prevalece o mês da fatura aberta. Séries recorrentes e parceladas projetam os meses seguintes a partir de *state.currentDate*.
+- **Carimbo das novas transações (🔄 28/11/2026):** o mês gravado vem de *state.currentDate*, salvo na adição rápida de uma compra **única** dentro de uma fatura (*state.isQuickAddMode* com *state.currentFaturaDate*), em que prevalece o mês da fatura aberta. Séries recorrentes e parceladas projetam os meses seguintes a partir de *state.currentDate*. **Pendente:** uma série lançada pelo ➕ de uma fatura de outro mês também parte de *state.currentDate* (mês da Home), e não do mês da fatura.
 
 - **Ponto de fragilidade do PDF (🔄 resolvido em 28/11/2026):** o botão de download do PDF verificava se o antigo **modal** de relatórios estava aberto para igualar *state.currentDate* a *state.reportDate*. Com a remoção desse modal (Lote 3 da auditoria), o botão passou a existir só no contexto Relatórios da Home e chama *gerarExtratoMensalPDF* diretamente, que usa o mês da Home (*state.currentDate*). A verificação e a cópia e restauração da data saíram, e a fragilidade deixou de existir.
 
@@ -48,21 +48,21 @@ Os orçamentos (ex.: Supermercado, Delivery, Assinaturas, Restaurantes etc.) sã
 
 - **Independência Mensal:** cada mês no Finan tem seus próprios documentos de orçamento. Isso permite planejar um gasto maior em meses de férias sem alterar o valor histórico dos meses passados.
 
-- **Pavimentação (Propagação):** ao navegar para um mês futuro vazio, o sistema busca o último planejamento conhecido e clona automaticamente para o novo mês.
+- **Pavimentação (Propagação) (🔄 28/11/2026):** ao carregar um mês sem orçamentos, *propagarOrcamentos* (*budgets.js*) busca o **último mês anterior** que tenha orçamentos e clona os seus planejamentos (nome e valor) para o novo mês. Se não houver nenhum mês anterior, cria apenas os dois orçamentos fixos ("Outros Gastos" e "Gastos Ordinários") com valor zero.
 
 - **Orçamentos fixos do sistema:** *isFixed: true* ("Outros Gastos") recolhe as compras de cartão sem categoria e tem previsão própria editável; *isFixedOrdinary: true* ("Gastos Ordinários") é dedicado às despesas pagas por Pix, débito ou dinheiro. Ambos são **protegidos contra exclusão acidental**.
 
-- **Absorção de compras órfãs (🆕 setembro/2026):** toda compra de cartão sem orçamento, ou com orçamento inválido, é capturada por "Outros Gastos"; se estourar a previsão dele, a diferença é subtraída a mais do Saldo do Mês. Quando o usuário edita a compra e a vincula ao orçamento correto com cadeado aberto, o valor é **absorvido pela reserva já existente** daquele orçamento, a cobrança em "Outros Gastos" é cancelada e o Saldo do Mês volta ao valor correto.
+- **Absorção de compras órfãs (🆕 setembro/2026; 🔄 28/11/2026):** toda compra de cartão sem orçamento, ou com orçamento inválido, é capturada por "Outros Gastos"; se estourar a previsão dele, a diferença é subtraída a mais do Saldo do Mês. Quando o usuário edita a compra e a vincula ao orçamento correto com cadeado aberto, o valor é **absorvido pela reserva já existente** daquele orçamento, a cobrança em "Outros Gastos" é cancelada e o Saldo do Mês volta ao valor correto. **Pendente:** o critério de "orçamento inválido" não é o mesmo em todos os cálculos. O motor do Saldo do Mês (*obterDadosFinanceirosAgrupados*), o 🎯 e o modal de detalhes aceitam só os orçamentos **do próprio mês**; a linha "Outros Gastos" da Home (*ui.js*), a Análise de Orçamentos dos Relatórios e a tabela do PDF aceitam qualquer orçamento existente, de qualquer mês. Uma compra ligada a orçamento de outro mês (o que ocorre, por exemplo, depois de "Adiar parcela", que muda só o *mesAnoReferencia*) reduz o Saldo do Mês, mas não aparece no "Restante" de Outros Gastos.
 
 - **Ajuste Rápido de Saldo — botão do alvo 🎯 (🆕 setembro/2026):** fica em cada linha de orçamento da aba Gerais, ao lado do cadeado. Em vez de o usuário calcular de cabeça quanto mudar no previsto, ele informa **o saldo que quer ter sobrando** e o sistema aplica a equação invertida: **Novo Previsto = Saldo Desejado + Gastos Comprometidos no Mês**. Como todos os motores (Transações, Relatórios, Sidebar e PDF) consomem *orc.valor*, a alteração se propaga nativamente por todo o ecossistema.
 
-  - **Modal de duplo escopo:** abre exibindo o gasto já comprometido e a previsão atual, com o campo de valor já focado e arredondado estritamente em duas casas decimais (sem dízimas flutuantes), e dois botões: "Aplicar APENAS neste mês" (azul \#3498db) e "Aplicar NESTE e nos PRÓXIMOS meses" (verde \#27ae60).
+  - **Modal de duplo escopo (🔄 28/11/2026):** abre exibindo o gasto já comprometido e a previsão atual, com o campo de valor focado e, quando o saldo restante é positivo, já preenchido com ele, arredondado estritamente em duas casas decimais (sem dízimas flutuantes); com saldo zero ou negativo, o campo vem vazio. Tem três botões: "Aplicar APENAS neste mês" (azul \#3498db), "Aplicar NESTE e nos PRÓXIMOS meses" (verde \#27ae60) e "Voltar / Cancelar".
 
   - **Propagação dinâmica mês a mês:** a opção de meses futuros **não replica um previsto estático**. O sistema percorre os meses futuros já existentes no banco e recalcula cada um com os gastos daquele período específico: Novo Previsto Futuro = Saldo Desejado + Gastos Comprometidos Daquele Mês. Exemplo: com uma compra parcelada de R\$ 200,00 (duzentos reais) nos cinco meses seguintes e saldo desejado de R\$ 1.000,00 (mil reais), o previsto sobe para R\$ 1.200,00 (mil e duzentos reais) durante esses cinco meses e volta sozinho a R\$ 1.000,00 (mil reais) quando as parcelas acabam.
 
   - **Inteligência universal:** a rotina calcula os gastos de orçamentos comuns (por *orcamentoId*), de "Outros Gastos" (*isFixed*, capturando compras órfãs de cartão) e de "Gastos Ordinários" (*isFixedOrdinary*, capturando as despesas ordinárias).
 
-  - **Performance e proteção contra concorrência (não remover):** o cálculo futuro usa **uma única consulta em lote** ao Firestore e processa tudo em memória; o botão é travado no primeiro milissegundo com o texto "Salvando…", impedindo cliques múltiplos e tarefas concorrentes; e a memória local (*state.orcamentos*) é atualizada diretamente, o que elimina a piscada ou o sumiço visual dos orçamentos na tela.
+  - **Performance e proteção contra concorrência (não remover; 🔄 28/11/2026):** o cálculo futuro usa **uma única consulta em lote** ao Firestore e processa tudo em memória; depois de validar o valor, os dois botões de aplicar são travados e o botão verde passa a exibir "Salvando...", impedindo cliques múltiplos e tarefas concorrentes; e a memória local (*state.orcamentos*) é atualizada diretamente, o que elimina a piscada ou o sumiço visual dos orçamentos na tela. **Limite da propagação:** o recálculo só alcança meses futuros que já têm orçamentos gravados; um mês pavimentado depois clona o *valor* do último mês existente (ver "Pavimentação"), e não o saldo desejado.
 
 - **Lógica de Cadeados (Previsto vs Real):**
 
@@ -78,19 +78,19 @@ O Finan trabalha atualmente com **quatro tipos de transação** (o quarto, Patri
 
 - **Despesas Ordinárias:** pagas via PIX, Débito ou Dinheiro (vinculadas ao orçamento fixo "Gastos Ordinários").
 
-- **Cartão de Crédito:** vinculadas a um cartão específico e a um orçamento (se não houver vínculo, caem no orçamento fixo "Outros Gastos"). **Não possuem data civil (🆕 setembro/2026):** o formulário de Nova Transação não exibe campo de vencimento para despesas de cartão — o mês é governado integralmente pelo mês ativo na Home (*state.currentDate*) ou pela fatura em que a compra foi lançada.
+- **Cartão de Crédito:** vinculadas a um cartão específico e a um orçamento (se não houver vínculo, caem no orçamento fixo "Outros Gastos"). **Não possuem data civil (🆕 setembro/2026):** o formulário de Nova Transação não exibe campo de vencimento para despesas de cartão — o mês é governado pelo mês ativo na Home (*state.currentDate*) ou, para compra única, pela fatura em que foi lançada (ver "Carimbo das novas transações").
 
 - **Patrimônio:** movimentações de ativos e amortização de dívidas. Ver detalhamento completo no item 5 e na seção "Regras de Cálculo e Gestão Patrimonial".
 
-- **Frequências (🔄 26/11/2026):** podem ser Únicas, Recorrentes (mensais) ou Parceladas (ex.: 1/12), **tanto para despesas (ordinárias e de cartão) quanto para receitas**. O sistema suporta séries de até 60 meses. *Esta redação substitui a anterior, em que a receita só podia ser Única ou Recorrente.*
+- **Frequências (🔄 26/11/2026; 🔄 28/11/2026):** podem ser Únicas, Recorrentes (mensais) ou Parceladas (ex.: 1/12), **tanto para despesas (ordinárias e de cartão) quanto para receitas** — e também para operações de Patrimônio, com "Cadastrar por" próprio. A série **recorrente** é gravada sempre com 60 meses (valor fixo no código; a constante *CONSTS.RECORRENCIA_MESES* existe, mas não é usada); a **parcelada** tem tantos meses quantas forem as parcelas, sem limite máximo. *Esta redação substitui a anterior, em que a receita só podia ser Única ou Recorrente e que falava em "séries de até 60 meses".*
 
   - **Receita parcelada (🆕 26/11/2026):** o formulário da receita segue a mesma ordem do da despesa ordinária — Frequência → "Cadastrar por" (Valor total da receita ou Valor da parcela, *\#tipoCadastroParcelaReceita*) → Valor → Quantidade de parcelas e Parcela atual (*\#qtdParcelasReceita*, *\#parcelaAtualReceita*, no bloco *\#camposParceladaReceita*) → Data de entrada. Os campos de parcelas só aparecem com a frequência Parcelada, por meio de um ouvinte em *main.js* no *\#frequenciaReceita*. A gravação usa o mesmo motor de séries das despesas (*adicionarNovasTransacoes*): nome "Nome (1/6)", um mês de referência por parcela a partir de *state.currentDate* e data de entrada avançando mês a mês. Com "Valor total", cada parcela é arredondada em duas casas (pequenas diferenças de centavos são aceitas; o usuário ajusta a parcela, se quiser). As parcelas entram em "Receitas Totais" como qualquer receita do mês.
 
 - **Dois botões de lançamento, com funções distintas:**
 
-  - **"Nova Transação":** fica no topo da Home e abre o formulário completo, para lançamentos de Receita/Despesa em geral.
+  - **"Nova transação" (🔄 28/11/2026):** fica no contexto Transações, abaixo do título e das abas Gerais/Patrimoniais (*\#btnAbrirModalNovaTransacaoHome*, dentro de *\#headerContextTransacoes*), e abre o formulário completo, para lançamentos de Receita/Despesa em geral. Some nos demais contextos, junto com o cabeçalho do contexto Transações.
 
-  - **Atalho Pix/Débito (💸):** botão dedicado que abre o formulário de Nova Transação **já pré-configurado como Despesa Ordinária**, para lançamentos instantâneos, com os campos Tipo (Despesa), Categoria (Ordinária) e Frequência (Única) **bloqueados** (*disabled*), restando ao usuário apenas Nome, Valor e Data. Embora esteja na mesma seção, situa-se em ponto distante do "Nova Transação": fica junto dos botões de **Mostrar/ocultar valores (olho 👁)** e de **Voltar para hoje**.
+  - **Atalho Pix/Débito (💸) (🔄 28/11/2026):** botão dedicado que abre o formulário de Nova Transação **já pré-configurado como Despesa Ordinária**, para lançamentos instantâneos, com os campos Tipo (Despesa), Categoria (Ordinária) e Frequência (Única) **bloqueados** (*disabled*), restando ao usuário apenas Nome, Valor e Data. A despesa já nasce **paga** (*state.isQuickAddMode*). Fica no cabeçalho da Home (*.nav-extra-group*), junto dos botões de **Mostrar/ocultar valores (olho 👁)** e de **Voltar para hoje**, e aparece em todos os contextos. *Esta redação substitui a anterior, corrigida na revisão da contextualização contra o código (28/11/2026).*
 
 **4. Arquitetura de Contextos Nativos na Home (🔄 ampliada em 20/8/2026)**
 
@@ -114,11 +114,11 @@ A interface concluiu a transição de um modelo baseado em **janelas sobrepostas
 
 - **Contexto Transações (Operacional):** focado no extrato mensal. Possui duas abas internas:
 
-  - **Gerais:** Receitas, Orçamentos e Despesas (Pix, Débito e Cartão).
+  - **Gerais:** Receitas, Orçamentos e Despesas — as ordinárias (Pix, Débito) uma a uma e as de cartão agrupadas numa linha de fatura por cartão, com vencimento e ajustes descontados (inclusive faturas só com despesas de terceiros, ver item 8).
 
   - **Patrimoniais:** Aportes, Resgates e Amortizações realizados no mês. *Nota: os Ajustes de valor não aparecem aqui, para não poluir o fluxo de caixa.*
 
-  - **Ação Central:** botão "Nova Transação" no topo da Home, para lançamentos de Receita/Despesa. O atalho Pix/Débito (💸) permanece ativo em ponto distinto da mesma seção, junto aos botões de Mostrar/ocultar valores (olho) e Voltar para hoje.
+  - **Ação Central (🔄 28/11/2026):** botão "Nova transação", abaixo das abas do contexto Transações, para lançamentos de Receita/Despesa. O atalho Pix/Débito (💸) fica no cabeçalho da Home, junto aos botões de Mostrar/ocultar valores (olho) e Voltar para hoje, e continua disponível em todos os contextos.
 
 - **Contexto Patrimônio (Estratégico):** ao clicar em "Patrimônio" na sidebar, a Home exibe a **Árvore Hierárquica** (Categorias e Itens).
 
@@ -160,7 +160,7 @@ O sistema gerencia o patrimônio em dois níveis: **Categorias** (Natureza) e **
 
 - **Motor Único de Estoque:** a função *obterSaldoItemAteMes* (**patrimony.js**) é o cálculo único do saldo de cada conta patrimonial, deduzindo rigorosamente as Amortizações — o que resolveu a inflação de valores nas contas de Recursos para Amortização. **Fórmula oficial:** Saldo = Saldo Inicial + Aportes − Resgates + Ajustes − Amortizações.
 
-- **Parâmetros do motor (🔄 outubro/novembro de 2026):** a função **não lê o estado**. Recebe *mesAnoCorte* como string "YYYY-MM" (padrão "9999-12"), comparada com *sub.mesAnoCriacao* e com *t.mesAnoReferencia* de cada transação, e ganhou ainda *dataCorteCivil* e *apenasReal* — quem chama é que extrai a chave de *state.currentDate*.
+- **Parâmetros do motor (🔄 outubro/novembro de 2026; 🔄 28/11/2026):** a função **não lê o mês da Home** (*state.currentDate*); lê do estado apenas as contas (*state.patrimonioSubcategorias*) e as transações (*state.transacoes*). Recebe *mesAnoCorte* como string "YYYY-MM" (padrão "9999-12"), comparada com *sub.mesAnoCriacao* e com *t.mesAnoReferencia* de cada transação, e ainda *dataCorteCivil* e *apenasReal* — quem chama é que extrai a chave de *state.currentDate*. No modo real, operações sem *dataOperacao* entram sempre; o corte civil só vale se *dataCorteCivil* vier preenchido.
 
 - **Máquina do Tempo (🆕 setembro/2026):** o contexto Patrimônio deixou de exibir um saldo estático acumulado e passou a ser uma **série histórica fiel ao mês de referência da Home** (*state.currentDate*, lido via *getMesAnoChave*). Navegar no calendário passa a mostrar a fotografia patrimonial daquele mês.
 
@@ -176,7 +176,7 @@ O sistema gerencia o patrimônio em dois níveis: **Categorias** (Natureza) e **
 
   - **Modo Saldo Real (padrão):** computa estritamente as operações cuja *dataOperacao* seja igual ou anterior à data de hoje. Um aporte agendado para o dia 21 só entra no saldo real a partir do dia 21.
 
-  - **Modo Saldo Projetado:** computa todas as operações determinísticas (Aportes, Resgates e Amortizações) planejadas até o fechamento do mês consultado.
+  - **Modo Saldo Projetado (🔄 28/11/2026):** computa **todas** as operações (Aportes, Resgates, Ajustes e Amortizações) com *mesAnoReferencia* até o mês consultado, sem corte pela data civil. Meses passados também usam essa leitura (mês inteiro).
 
   - **Pílula interativa** (*btnToggleVisaoPatrimonio*)**:** fica ao lado do valor no card de Patrimônio Acumulado Total e unifica, num único elemento em estilo *badge*, a tag de status e o botão de ação. Alterna de imediato entre 🏦 Saldo Real (azul claro \#e8f4fd) e 🔮 Saldo Projetado (azul marinho \#2c3e50), com *tooltip* nativo (*title*) e cursor *pointer*.
 
@@ -200,7 +200,7 @@ O sistema gerencia o patrimônio em dois níveis: **Categorias** (Natureza) e **
 
   - **Bloqueio de novos lançamentos:** em *transactions.js*, *popularSelectTransacaoPatrimonio* filtra as contas em que *sub.deletado && sub.mesAnoExclusao && mesAnoAtual \>= sub.mesAnoExclusao*, impedindo registrar operações em conta encerrada a partir do mês de corte.
 
-  - **Não confundir com o Soft Delete de Cartões — jamais unificar as duas rotinas:** os dois mecanismos têm o mesmo nome, mas são **implementações independentes**, sem código nem campos em comum, e com regras **opostas** no mês de corte. O de **Cartões** (*cards.js*, funções *prepararSoftDeleteCartao* e *executarSoftDeleteCartao*, modal *\#modalConfirmarExclusaoCartao*) grava *dataExclusao*, **apaga permanentemente** do Firestore as compras do usuário com *mesAnoReferencia \>= dataExclusao* (preservando as de terceiros), faz o cartão sumir da Home já a partir do mês de corte e exibe a tag "Excluído" nas faturas anteriores. O de **Patrimônio** (*patrimony.js*, como descrito acima) grava *mesAnoExclusao*, **nunca apaga transação alguma**, mantém a conta visível no próprio mês de encerramento com a tag "Encerrada" (*=== mesAnoExclusao*) e só a oculta a partir do mês seguinte (*\> mesAnoExclusao*). **Atenção ao nome:** apesar de os dois se chamarem "Soft Delete", apenas o de Patrimônio preserva os dados; o de Cartões exclui transações de forma irreversível.
+  - **Não confundir com o Soft Delete de Cartões — jamais unificar as duas rotinas:** os dois mecanismos têm o mesmo nome, mas são **implementações independentes**, sem código em comum (compartilham apenas o campo *deletado* e o estilo cinza da tag, classe *.status-excluido*), e com regras **opostas** no mês de corte. O de **Cartões** (*cards.js*, funções *prepararSoftDeleteCartao* e *executarSoftDeleteCartao*, modal *\#modalConfirmarExclusaoCartao*) grava *dataExclusao*, **apaga permanentemente** do Firestore as compras do usuário com *mesAnoReferencia \>= dataExclusao* (preservando as de terceiros), faz o cartão sumir da Home já a partir do mês de corte e exibe a tag "Excluído" nas faturas anteriores. O de **Patrimônio** (*patrimony.js*, como descrito acima) grava *mesAnoExclusao*, **nunca apaga transação alguma**, mantém a conta visível no próprio mês de encerramento com a tag "Encerrada" (*=== mesAnoExclusao*) e só a oculta a partir do mês seguinte (*\> mesAnoExclusao*). **Atenção ao nome:** apesar de os dois se chamarem "Soft Delete", apenas o de Patrimônio preserva os dados; o de Cartões exclui transações de forma irreversível.
 
 - **Extrato Mensal da Conta (🔄 setembro/2026):** o modal *\#modalDetalhesPatrimonio* deixou de listar o histórico corrido e passou a exibir **exclusivamente as movimentações do mês consultado** (*t.mesAnoReferencia === mesAnoAtivo*), com a seguinte estrutura:
 
@@ -208,7 +208,7 @@ O sistema gerencia o patrimônio em dois níveis: **Categorias** (Natureza) e **
 
   - **Subtotais do mês:** bloco condicional que exibe apenas as operações efetivamente ocorridas no período (Aportes, Resgates, Ajustes e/ou Amortizações).
 
-  - **Card de fechamento, em duas linhas:** "FECHAMENTO DO MÊS", com o valor cravado de *obterSaldoItemAteMes(sub.id, mesAnoAtivo)*.
+  - **Card de fechamento, em duas linhas:** "FECHAMENTO DO MÊS", com o valor cravado de *obterSaldoItemAteMes(sub.id, mesAnoAtivo)*. **Observação (28/11/2026):** essa chamada não passa *dataCorteCivil* nem *apenasReal*, ou seja, usa a leitura do mês inteiro; no mês corrente, o fechamento inclui operações agendadas para depois de hoje e pode diferir do Saldo Real exibido na árvore. A decidir se é o comportamento desejado.
 
   - **Setas de navegação interna (\< e \>):** folheiam o histórico do ativo mês a mês pelo cabeçalho do modal, usando *state.currentPatrimonioExtratoDate* e exibindo o subtítulo do período (ex.: "Outubro de 2026"), **sem alterar a data da Home**.
 
@@ -218,13 +218,13 @@ O sistema gerencia o patrimônio em dois níveis: **Categorias** (Natureza) e **
 
 - **Extrato do Item (🆕 21/8/2026):** o modal de extrato exibe data e saldo sem repetir o nome do item em cada linha (ele já consta no título). As transações do tipo **ajuste** possuem botão de exclusão (✖) próprio dentro do extrato, permitindo corrigir um lançamento de saldo sem navegar até a aba de transações gerais.
 
-- **Ordenação e Reclassificação (🆕 2/9/2026):** dentro de cada categoria, os itens são ordenados automaticamente pelo **Saldo Real (decrescente)**. Já as **categorias** têm ordem manual, gravada no campo *posicao* no Firebase e alterada pelo usuário com os triângulos sólidos (▲ e ▼) na árvore.
+- **Ordenação e Reclassificação (🆕 2/9/2026; 🔄 28/11/2026):** dentro de cada categoria, os itens são ordenados automaticamente pelo **saldo do modo ativo** (decrescente): Saldo Real por padrão, Saldo Projetado quando a pílula está em projeção e o mês inteiro em meses passados. Já as **categorias** têm ordem manual, gravada no campo *posicao* no Firebase e alterada pelo usuário com os triângulos sólidos (▲ e ▼) na árvore.
 
 - **Diferenciação de Ícones (regra a preservar):** a seta linear (↓) é **exclusiva** da operação financeira de Amortização; os triângulos sólidos (▲ ▼) são **exclusivos** da ferramenta de organização. Não usar um no lugar do outro.
 
 - **Motor de Cache Permanente:** diferente das despesas, as transações de Patrimônio possuem um listener permanente no Firebase. Isso garante que o Patrimônio Acumulado seja calculado corretamente em qualquer mês, independentemente da janela de carregamento.
 
-- **Identidade Visual por Cores:** Roxo (Resgate), Teal (Amortização), Azul (Aporte), Laranja/Amarelo (Orçamentos).
+- **Identidade Visual por Cores (🔄 28/11/2026):** na lista de transações, na sidebar e nos Relatórios: Roxo (Resgate, \#9b59b6), Teal (Amortização, \#008080), Azul (Aporte, \#3498db), Laranja/Amarelo (Orçamentos). **Exceção:** na árvore do Patrimônio e no extrato, os botões e as linhas usam outro esquema — Aporte ⊕ verde (\#27ae60), Resgate ⊖ vermelho (\#e74c3c), Ajuste ≈ azul (\#3498db) e Amortização ↓ teal (\#008080).
 
 - **Layout Responsivo da Árvore (🆕 agosto/2026):** a função *renderizarListaPatrimonioHierarquica* (**patrimony.js**) e o *style.css* foram reformulados para o mobile:
 
@@ -236,7 +236,7 @@ O sistema gerencia o patrimônio em dois níveis: **Categorias** (Natureza) e **
 
 **6. Motor Econômico de Séries**
 
-Para evitar o erro de cota do Firebase (Quota Exceeded), o sistema utiliza uma lógica de Leitura Única em Bloco. Ao editar uma série de 60 meses, o sistema baixa todos os orçamentos do usuário de uma vez, cria um mapa de memória e processa os vínculos de ID localmente antes de enviar um comando de lote (WriteBatch) ao banco. Garante timestamps precisos (*criadoEm*) com offset de milissegundos para ordenação cronológica.
+Para evitar o erro de cota do Firebase (Quota Exceeded), o sistema utiliza uma lógica de Leitura Única em Bloco. Ao editar uma série de 60 meses, o sistema baixa todos os orçamentos do usuário de uma vez, cria um mapa de memória e processa os vínculos de ID localmente antes de enviar um comando de lote (WriteBatch) ao banco. Na **criação** de séries (*adicionarNovasTransacoes* e *adicionarNovaDividaTerceiro*), cada lançamento recebe *criadoEm* com offset de milissegundos (*agora + índice*), para ordenação cronológica.
 
 **7. Ciclos dos cartões (antigo Weekly Tracker)**
 
@@ -248,13 +248,13 @@ Uma ferramenta híbrida para gerenciar o limite do cartão ao longo da fatura.
 
 - **Linha do Tempo Segmentada (🔄 26/11/2026):** exibe blocos azuis que avançam a cada dia real, permitindo comparar o tempo decorrido com o dinheiro gasto. O bloco do **dia atual** recebe destaque em azul-marinho (\#2c3e50) com leve sombra: em *construirHTMLCiclo* (*weekly-tracker.js*), a unidade cuja posição no ciclo (início da semana + número da unidade) é igual a *diasDecorridos* recebe a classe *today*, além da *past*. **Só vale com o ciclo em andamento** (hoje entre *dataInicio* e *dataFim*): num ciclo encerrado, *diasDecorridos* é igualado ao total de dias, e sem essa condição o último dia apareceria destacado. *Esta redação substitui a anterior: a regra .time-segment.today já existia no style.css, mas o código nunca a aplicava.*
 
-- **Motor de Recuperabilidade (Regra dos 25%):** a cor da barra de gastos é dinâmica. Se o excesso de gastos ultrapassar 25% da folga financeira que resta no ciclo, a barra fica Vermelha (Crítico). Caso contrário, fica Amarela (Alerta). Se estiver dentro do previsto, Verde.
+- **Motor de Recuperabilidade (Regra dos 25%):** a cor da barra de gastos é dinâmica. Se o gasto ultrapassar a meta total do ciclo, a barra fica Vermelha. Se o excesso em relação ao previsto até hoje ultrapassar 25% da folga financeira que resta no ciclo, também fica Vermelha (Crítico); caso contrário, Amarela (Alerta). Se estiver dentro do previsto, Verde.
 
 - **Regra da 1ª Parcela:** o Tracker captura automaticamente apenas a primeira parcela de compras parceladas/recorrentes. Edições em parcelas futuras (ex.: ajuste de centavos na parcela 7/10) são ignoradas para não distorcer o ciclo corrente.
 
 - **Gestão de Vínculos:** permite remover itens do acompanhamento (✖) sem excluí-los das transações reais do Finan (para compras excepcionais pagas com reserva).
 
-- **Setor de Ações:** botões unificados e coloridos no rodapé (Verde: Abrir, Amarelo: Editar, Azul: Valor Inicial, Vermelho: Encerrar).
+- **Setor de Ações:** botões unificados e coloridos no rodapé (Verde: Abrir, Amarelo: Editar, Azul: Valor Inicial, Vermelho: Encerrar). **Encerrar apaga** o ciclo e os seus vínculos (*ciclos_tracker* e *votos_tracker*), sem arquivamento.
 
 **8. Despesas de terceiros e Relatórios / PDF Profissional**
 
@@ -270,49 +270,49 @@ Uma ferramenta híbrida para gerenciar o limite do cartão ao longo da fatura.
 
 - **Drill-down total (🔄 ampliado em 2/9/2026):** **todas** as seções analíticas — Despesas, Patrimônio e também **Orçamentos** — abrem detalhamento ao clique, exibindo os itens e valores que compõem aquele número.
 
-- **Parcelas que encerram no mês (🔄 ampliado às despesas ordinárias em 26/11/2026):** em *reports.js*, uma despesa parcelada é identificada como última parcela pelo critério *parcelaAtual === totalParcelas*. O resultado aparece em três lugares, **tanto para Cartão de Crédito quanto para Ordinárias**: no card "Parceladas" de cada categoria, uma linha verde logo abaixo do valor ("🏁 X compras encerram este mês" no cartão; "🏁 X despesas encerram este mês" nas ordinárias); no topo do modal de detalhamento, um banner verde consolidado informando quantas finalizam e o valor que será liberado no próximo ciclo; e, ao lado de cada item na última parcela, a tag verde "Finaliza este mês". **As receitas parceladas ficam deliberadamente de fora.** *Esta redação substitui a anterior, em que o aviso valia apenas para o cartão.*
+- **Parcelas que encerram no mês (🔄 ampliado às despesas ordinárias em 26/11/2026):** em *reports.js*, uma despesa parcelada é identificada como última parcela pelo critério *parcelaAtual === totalParcelas*. O resultado aparece em três lugares, **tanto para Cartão de Crédito quanto para Ordinárias**: no card "Parceladas" de cada categoria, uma linha verde logo abaixo do rótulo "Parceladas", com o valor entre parênteses ("🏁 X compras encerram este mês (R\$ …)" no cartão; "🏁 X despesas encerram este mês (R\$ …)" nas ordinárias, com singular quando é uma só); no topo do modal de detalhamento, um banner verde consolidado com a quantidade e "Liberando R\$ X"; e, ao lado de cada item na última parcela, a tag verde "Finaliza este mês". **As receitas parceladas ficam deliberadamente de fora.** *Esta redação substitui a anterior, em que o aviso valia apenas para o cartão.*
 
 - **Sincronia temporal do drill-down (🔄 28/11/2026):** o detalhamento usa o ponteiro próprio do relatório (*state.reportDate*), que *popularModalRelatorio* sincroniza com o mês da Home a cada renderização do contexto Relatórios. Sem essa sincronização, o drill-down fica preso a um mês fixo — cuidado a preservar em qualquer alteração no fluxo de relatórios. *Esta redação substitui a anterior, que previa também a navegação independente pelas setas do antigo modal de relatórios, removido no Lote 3 da auditoria.*
 
-- **Padronização das listas de detalhamento:** dentro dos modais, os itens aparecem sempre em ordem **decrescente de valor**, com *cursor: pointer* e efeito *hover* sinalizando a interatividade.
+- **Padronização das listas de detalhamento (🔄 28/11/2026):** no modal de detalhamento dos Relatórios, os itens aparecem em ordem **decrescente de valor**; nos detalhes de um orçamento (*\#listaGastosOrcamento*), vale a ordem por frequência (ver "Ordenação nos detalhes do orçamento"). O *cursor: pointer* e o efeito *hover* sinalizam os itens **clicáveis da tela de Relatórios** (*.relatorio-item-analise.clicavel*, *.relatorio-orcamento-item.clicavel*); os itens dentro dos modais não são clicáveis.
 
 - **Conferência de Fatura:** seção que permite simular a diferença entre o banco e o app, com um checkbox para salvar o status de "Fatura Conferida", que exibe uma tag azul na Home.
 
-- **Faturas só com despesas de terceiros (🆕 outubro/novembro de 2026):** quando o cartão era usado exclusivamente para compras de terceiros, a fatura não aparecia na lista de Transações da Home e havia o risco de o boleto vencer esquecido. Agora a rotina de faturas em *ui.js* consulta **tanto state.transacoes quanto state.dividasTerceiros**, e a fatura aparece com nome do cartão, data de vencimento, botão de conferência 🔍 e valor **− R\$ 0,00** — sem afetar o Saldo do Mês na sidebar nem consumir receitas. No modal de conferência, as linhas "Minhas Compras", "Compras de Terceiros" e "Total Esperado" permitem bater o valor com o boleto do banco sem duplicidade e sem lançamentos fictícios para forçar a fatura a aparecer. O checkbox de fatura paga na Home grava o status *faturaPaga* tanto nas transações do usuário quanto nas dívidas de terceiros daquele cartão e mês (*cards.js*).
+- **Faturas só com despesas de terceiros (🆕 outubro/novembro de 2026; 🔄 28/11/2026):** quando o cartão era usado exclusivamente para compras de terceiros, a fatura não aparecia na lista de Transações da Home e havia o risco de o boleto vencer esquecido. Agora a rotina de faturas em *ui.js* consulta **tanto state.transacoes quanto state.dividasTerceiros**, e a fatura aparece com nome do cartão, data de vencimento e botão de conferência 🔍; o valor exibido é o das compras do usuário menos os ajustes (R\$ 0,00 quando não há ajustes) — sem afetar o Saldo do Mês na sidebar nem consumir receitas. No modal de conferência, as linhas "Minhas Compras", "Compras de Terceiros" e "Total Esperado" permitem bater o valor com o boleto do banco sem duplicidade e sem lançamentos fictícios para forçar a fatura a aparecer. O checkbox de fatura paga na Home (*atualizarStatusPagoFatura*, em *cards.js*) grava o campo *paga* nas transações do usuário e o campo *faturaPaga* nas dívidas de terceiros daquele cartão e mês.
 
 - **PDF Profissional:** layout com bordas de destaque, ordenação analítica (maiores valores no topo em todas as seções) e somatórios em todos os grupos.
 
 - **Paridade com o contexto Relatórios (🆕 agosto/2026):** o PDF replica exatamente as sete variáveis exibidas no menu Relatórios (Receitas Totais, Resgates, Despesas Totais, Aportes, Amortizações, Saldo Final e Saldo Real), por consumir o mesmo motor de cálculo centralizado.
 
-- **Fidelidade Histórica (🔄 reforçada em setembro/2026):** o PDF de um mês passado exibe a Posição Patrimonial Acumulada fiel àquele período e **oculta as contas ainda não nascidas**, refletindo exatamente a mesma fotografia visível na Home naquele mês.
+- **Fidelidade Histórica (🔄 reforçada em setembro/2026; 🔄 28/11/2026):** o PDF de um mês passado exibe a Posição Patrimonial Acumulada fiel àquele período e **oculta as contas ainda não nascidas** (e as categorias de ativo com saldo zero). **Pendente:** o PDF filtra as contas só por *mesAnoCriacao*; as contas **encerradas** (Soft Delete de patrimônio) continuam entrando no estoque do PDF nos meses seguintes ao encerramento, ao contrário da árvore da Home.
 
 - **Conformidade do PDF com a Regra de Ouro 8 (🔄 setembro/2026):** o *export.js* passou a **importar e consumir diretamente** a função oficial *obterSaldoItemAteMes*, de *patrimony.js*, eliminando os loops manuais de cálculo de saldo que violavam a fonte única da verdade e ignoravam o corte temporal.
 
-- **Destaque dos orçamentos fixos no relatório (🆕 setembro/2026):** *Gastos Ordinários* (*isFixedOrdinary*) permanece travado no topo da lista por *sort* e recebe fundo azul claro suave (#ebf5fb), preservando a borda padrão para não concorrer com a barra azul dos títulos de seção; *Outros Gastos* (*isFixed*) recebe a classe *.orcamento-item-outros* e fundo laranja suave (#fff5eb), na mesma identidade já usada nas telas de Transações e Orçamentos.
+- **Destaque dos orçamentos fixos na tela de Relatórios (🆕 setembro/2026; 🔄 28/11/2026):** na Análise de Orçamentos da **tela de Relatórios** (*reports.js*, não no PDF), *Gastos Ordinários* (*isFixedOrdinary*, classe *.orcamento-item-ordinario*) fica travado no topo da lista por *sort* e recebe fundo azul claro suave (#ebf5fb), preservando a borda padrão para não concorrer com a barra azul dos títulos de seção; *Outros Gastos* (*isFixed*) vem logo depois, com a classe *.orcamento-item-outros* e fundo laranja suave (#fff5eb), na mesma identidade já usada nas telas de Transações e Orçamentos. No PDF, a tabela de Orçamentos é ordenada apenas pelo previsto (decrescente), sem fixar os orçamentos do sistema no topo.
 
-- **Métrica "Saldo nos cartões" (🆕 setembro/2026):** inserida na linha de TOTAIS, entre "Gasto" e "Saldo total", somando o saldo exclusivamente dos orçamentos de cartão de crédito (*!orc.isFixedOrdinary*), com cor dinâmica (verde/vermelha). Mostra de imediato a folga de compras no cartão até o fechamento do ciclo.
+- **Métrica "Saldo nos cartões" (🆕 setembro/2026; 🔄 28/11/2026):** na **tela de Relatórios** (não no PDF), inserida na linha de TOTAIS, entre "Gasto" e "Saldo total", somando o saldo exclusivamente dos orçamentos de cartão de crédito (*!orc.isFixedOrdinary*), com cor dinâmica (verde/vermelha). Mostra de imediato a folga de compras no cartão até o fechamento do ciclo.
 
-- **Rótulos (🔄 setembro/2026):** "Prev:" foi substituído por **"Previsto:"** em todas as linhas de orçamento e na linha de totais; o somatório geral passou a chamar-se **"Saldo total:"**, mantendo o cálculo inalterado.
+- **Rótulos (🔄 setembro/2026; 🔄 28/11/2026):** na **tela de Relatórios**, "Prev:" foi substituído por **"Previsto:"** em todas as linhas de orçamento e na linha de totais; o somatório geral passou a chamar-se **"Saldo total:"**, mantendo o cálculo inalterado. O PDF usa colunas PREVISTO / GASTO / SALDO e uma linha TOTAL.
 
-- **Design em containers do PDF (🆕 setembro/2026):** todas as tabelas (Resumo Geral, Receitas, Orçamentos, Despesas, Indicadores Mensais e Posição Acumulada) usam a constante *COLOR_BG_SECTION = \[248, 250, 252\]* no corpo, cabeçalhos em \[238, 242, 246\] e linhas de TOTAL em \[240, 243, 246\]. Os respiros entre seções ficam no branco puro da folha, o que transforma cada seção em um bloco visual.
+- **Design em containers do PDF (🆕 setembro/2026; 🔄 28/11/2026):** as tabelas do PDF usam a constante *COLOR_BG_SECTION = \[248, 250, 252\]* no corpo e linhas de TOTAL em \[240, 243, 246\]; as barras de título das seções usam *COLOR_BG_HEADER = \[241, 244, 247\]*. Só as tabelas com cabeçalho de colunas — Orçamentos e Posição Acumulada — usam \[238, 242, 246\] no *head*. As seções são Resumo Geral, Receitas, Orçamentos, Despesas, Posição patrimonial mensal (com os indicadores) e Posição Acumulada. Os respiros entre seções ficam no branco puro da folha, o que transforma cada seção em um bloco visual.
 
 - **Alinhamento numérico dos cabeçalhos (🔄 corrigido em setembro/2026):** no jsPDF-autotable, as colunas numéricas de Orçamentos (PREVISTO, GASTO, SALDO) e de Patrimônio (SALDO ACUMULADO) têm estilo explícito *{ halign: "right" }* também no *head*, alinhando o cabeçalho aos valores.
 
 - **Nota gerencial na tabela de Ativos (🆕 setembro/2026):** antes da tabela, em itálico: "Demonstrativo restrito às contas de Formação de Ativos (não inclui contas de Recursos para Amortização)." O cabeçalho da coluna foi simplificado para CONTA.
 
-- **Duas casas decimais (🔄 setembro/2026):** o Índice de Destinação para Amortização, a Taxa de Investimento Líquido e a TCP passaram a ser formatados com *.toFixed(2)*, tanto no PDF quanto na tela de Relatórios.
+- **Duas casas decimais (🔄 setembro/2026; 🔄 28/11/2026):** o Índice de Destinação para Amortização, a Taxa de Investimento Líquido e a TCP são formatados com *.toFixed(2)* no PDF. Na tela de Relatórios aparece apenas a Taxa de Investimento Líquido (também com *.toFixed(2)*); o Índice de Destinação e a TCP existem só no PDF.
 
-- **Foco em Ativos e Legendas Gerenciais:** a Posição Patrimonial do PDF é focada em **Ativos** e acompanha legendas gerenciais explicativas dos cálculos (a, b, c).
+- **Foco em Ativos e Legendas Gerenciais (🔄 28/11/2026):** a Posição Patrimonial **Acumulada** do PDF é focada em **Ativos**. A Posição patrimonial **mensal** mostra os cards "Formação de Ativos" e "Recursos para Amortização", os indicadores e, abaixo deles, as legendas gerenciais explicativas (a, b, c). **Pendente:** no card "Formação de Ativos", os resgates somados (e o Investimento Líquido desse card) incluem os resgates de todas as contas, inclusive as de Recursos para Amortização; no card "Recursos para Amortização", a linha "Resgates" está fixa em R\$ 0,00 no código.
 
 **9. Fluxos Blindados de Formulário (🆕 2/9/2026)**
 
 Os formulários passaram a se abrir já contextualizados, reduzindo cliques e impedindo escolhas inválidas:
 
-- **Edição de orçamentos:** o fluxo foi padronizado com o das transações. Ao clicar em editar (✎), o sistema pergunta **primeiro o escopo** (Este mês ou Toda a série) e só então abre o formulário.
+- **Edição de orçamentos (🔄 28/11/2026):** o fluxo foi padronizado com o das transações. Ao clicar em editar (✎), o sistema pergunta **primeiro o escopo** — "Alterar APENAS este mês" ou "Alterar ESTE e os PRÓXIMOS meses" (com "Voltar / Desistir") — e só então abre o formulário.
 
 - **Atalho Pix/Débito (💸):** abre o modal com Tipo, Categoria e Frequência bloqueados (*disabled*), liberando apenas Nome, Valor e Data.
 
-- **Despesa de terceiro:** o modal oculta os campos "Tipo" e "Orçamento" e exibe o título específico "Nova despesa de terceiro".
+- **Despesa de terceiro (🔄 28/11/2026):** o modal oculta os campos "Tipo" e "Orçamento" e exibe o título específico "Nova despesa de terceiro". **Pendente:** o título do formulário (*\#modalNovaTransacaoTitulo*) nunca é restaurado para "Nova Transação": depois de um lançamento de terceiro, do 💸 ("Nova Transação (Pix/Débito)"), do ➕ de cartão ("Nova Despesa: …") ou de uma operação de patrimônio, o próximo formulário comum abre com o título anterior.
 
 - **Operações patrimoniais:** os ícones ⊕ ⊖ ≈ ↓ da árvore abrem o modal com Conta e Operação preenchidas e travadas, com o cursor no campo Valor.
 
@@ -376,7 +376,7 @@ O módulo **reports.js** abriga a função soberana *obterDadosFinanceirosAgrupa
 
 - **Aportes como saída bruta:** os aportes (operação *aporte*) são tratados como **saídas brutas do caixa mensal**.
 
-- **Fallback por natureza:** para não errar o cálculo quando uma conta de patrimônio é excluída, a função auxiliar interna *obterNaturezaTransacao(t)* utiliza a propriedade *t.natureza* **gravada na própria transação** (ex.: "ativo"), em vez de depender da existência atual do ID da subcategoria na árvore viva. Foi essa correção que eliminou o desaparecimento de valores de Aporte/Resgate no PDF.
+- **Natureza dos aportes (🔄 28/11/2026):** a função auxiliar interna *obterNaturezaTransacao(t)* descobre a natureza ("ativo" ou "passivo") de um aporte consultando primeiro a árvore viva (subcategoria → categoria → *cat.tipo*) e, só se a conta não for encontrada, usa a propriedade *t.natureza* **gravada na própria transação**. Ela serve apenas para separar *totalAportesAtivos* de *totalAportesReducao*; os totais de Aporte e Resgate não dependem da natureza. *Esta redação substitui a anterior, corrigida na revisão da contextualização contra o código (28/11/2026).*
 
 - **Paridade total com o PDF:** o extrato em PDF foi reestruturado para replicar exatamente as **sete variáveis** do contexto Relatórios: Receitas Totais, Resgates, Despesas Totais, Aportes, Amortizações, Saldo Final e Saldo Real.
 
@@ -398,19 +398,19 @@ O módulo **reports.js** abriga a função soberana *obterDadosFinanceirosAgrupa
 
 - **TCP (Taxa de Crescimento Patrimonial no Ciclo):** calculada **exclusivamente** sobre as contas de Formação de Ativos, ignorando por completo as de Recursos para Amortização.
 
-- **TCP — metodologia vigente (🔄 setembro/2026):** o sistema consome, via *obterSaldoItemAteMes*, o fechamento do mês anterior (S inicial) e o do mês consultado (S final), com proteção de dia 1 para evitar *month overflow*. A variação ΔS = S final − S inicial captura de uma só vez novos aportes em ativos, rendimentos e juros (Ajustes de Valor ≈), resgates e o saldo de contas abertas no mês. **Fórmula:** TCP = (ΔS / S inicial) × 100, com *fallback* de 100,00% quando S inicial = 0 e S final \> 0. *Esta metodologia substitui a anterior, que reconstruía o saldo inicial revertendo Aportes, Resgates, Ajustes e Amortizações a partir do saldo final.*
+- **TCP — metodologia vigente (🔄 setembro/2026; 🔄 28/11/2026):** calculada **só no PDF** (*export.js*). O sistema consome, via *obterSaldoItemAteMes*, o fechamento do mês anterior (S inicial) e o do mês consultado (S final), com proteção de dia 1 para evitar *month overflow*. A variação ΔS = S final − S inicial captura de uma só vez novos aportes em ativos, rendimentos e juros (Ajustes de Valor ≈), resgates e o saldo de contas abertas no mês. **Fórmula:** TCP = (ΔS / S inicial) × 100, com *fallback* de 100,00% quando S inicial é zero ou negativo e S final \> 0 (0% se S final também não for positivo). *Esta metodologia substitui a anterior, que reconstruía o saldo inicial revertendo Aportes, Resgates, Ajustes e Amortizações a partir do saldo final.*
 
-- **Índice de Destinação para Amortização:** Amortizações / (Resgates + Amortizações).
+- **Índice de Destinação para Amortização:** Amortizações / (Resgates + Amortizações). Calculado e exibido **só no PDF** (*export.js*).
 
-- **Investimento Líquido:** (Aportes − Resgates + Ajustes) / Receitas, refletindo a situação real de ganho ou consumo patrimonial.
+- **Investimento Líquido (🔄 28/11/2026):** **Aportes − Resgates**, em reais (*investimentoLiquido*, em *obterDadosFinanceirosAgrupados*). A **Taxa de Investimento Líquido** é (Aportes − Resgates) / Receitas × 100 (*taxaInvestimento*; 0 quando não há receitas). Nenhum dos dois inclui os Ajustes. *Esta redação substitui a anterior, que dava a fórmula "(Aportes − Resgates + Ajustes) / Receitas", inexistente no código.*
 
 **🛠️ TECNOLOGIAS E FERRAMENTAS**
 
 - **Ambiente:** VS Code e GitHub (versionamento).
 
-- **Banco de Dados/Auth:** Firebase (Firestore e Firebase Auth). Escutas em tempo real (*onSnapshot*) para transações, orçamentos, cartões, ajustes, faturas conferidas e patrimônio.
+- **Banco de Dados/Auth (🔄 28/11/2026):** Firebase (Firestore e Firebase Auth). Escutas em tempo real (*onSnapshot*) para o documento do usuário, orçamentos, orçamentos fechados, cartões, ajustes de fatura, faturas conferidas, despesas de terceiros, pessoas, categorias e itens do patrimônio, **transações patrimoniais** (*tipo == "patrimonio"*) e ciclos e vínculos do Tracker. As demais transações são lidas **mês a mês** (*get*), conforme a navegação (*mesesCarregados*).
 
-- **Interface:** HTML5, CSS3 (Flexbox/Grid), JavaScript Moderno (ESM). Design baseado em "baldes" visuais, contextos nativos na Home, empilhamento de modais (*stacking*) nos fluxos remanescentes e identidade visual por cores (Roxo: Resgate, Teal: Amortização, Azul: Aporte, Laranja/Amarelo: Orçamentos).
+- **Interface:** HTML5, CSS3 (Flexbox/Grid), JavaScript Moderno (ESM). Design baseado em "baldes" visuais, contextos nativos na Home, empilhamento de modais (*stacking*) nos fluxos remanescentes e identidade visual por cores (ver "Identidade Visual por Cores", item 5).
 
 - **Motores de PDF:** jsPDF e autoTable.
 
@@ -418,11 +418,11 @@ O módulo **reports.js** abriga a função soberana *obterDadosFinanceirosAgrupa
 
 **Convenções de Interface, Ordenação e Reatividade**
 
-- **Ordenação Master (Home):** 1º Tipo (Receitas \> Orçamentos \> Despesas); 2º Data (crescente); 3º Prioridade Patrimonial (Aporte \> Amortização \> Resgate); 4º Valor (decrescente).
+- **Ordenação Master (Home) (🔄 28/11/2026):** 1º Tipo (Receitas \> Orçamentos \> Despesas); 2º, entre orçamentos, a prioridade dos fixos (ver item seguinte); 3º Data (crescente); 4º Valor (decrescente). Na aba Patrimoniais, todos os itens têm o mesmo tipo e ficam ordenados por data e valor. *Esta redação substitui a anterior, que citava uma "Prioridade Patrimonial (Aporte \> Amortização \> Resgate)" que não existe no código.*
 
 - **Prioridade dos orçamentos fixos na Home (🔄 novembro/2026):** dentro do bloco de ordenação de *itensParaRenderizar*, em *renderizarTransacoesDoMes* (**ui.js**), quando os dois itens comparados são do tipo *CONSTS.TIPO_RENDERIZACAO.ORCAMENTO* o sistema aplica prioridade absoluta **antes** do critério de data ou valor: 1º "Gastos Ordinários" (*isFixedOrdinary*), 2º "Outros Gastos" (*isFixed*), 3º os demais orçamentos, por *valorTotalOrcamento* decrescente. O algoritmo antes verificava apenas o *isFixedOrdinary*, de modo que um orçamento comum com previsto maior que o de "Outros Gastos" o ultrapassava na lista (por exemplo, o Supermercado depois de quitado um financiamento). Com a correção, a ordem ficou idêntica na Home (*ui.js*), no contexto de Relatórios (*reports.js*) e no gerenciador de Orçamentos (*budgets.js*).
 
-- **Ordenação nos detalhes do orçamento (🔄 setembro/2026):** no modal *\#listaGastosOrcamento*, as compras vinculadas seguem a mesma hierarquia já usada na fatura do cartão — 1º Recorrentes, 2º Parceladas, 3º Únicas —, com desempate dentro de cada grupo pelo valor em ordem decrescente.
+- **Ordenação nos detalhes do orçamento (🔄 setembro/2026):** na lista *\#listaGastosOrcamento*, do modal *\#modalDetalhesOrcamento*,, as compras vinculadas seguem a mesma hierarquia já usada na fatura do cartão — 1º Recorrentes, 2º Parceladas, 3º Únicas —, com desempate dentro de cada grupo pelo valor em ordem decrescente.
 
 - **Privacidade — olho em SVG e correção do placeholder (🔄 22/11/2026):** o botão *\#btnToggleVisibility* (*index.html*) voltou a exibir um olho, agora em **dois desenhos vetoriais (SVG)** em vez de emoji: *.icone-olho-aberto* (valores visíveis) e *.icone-olho-riscado* (valores ocultos). O ícone indica o **estado atual**, e a troca é feita só pelo CSS, a partir da classe *.values-hidden* no *body*.
 
@@ -460,15 +460,15 @@ O módulo **reports.js** abriga a função soberana *obterDadosFinanceirosAgrupa
 
 - **Scroll Offset Pattern (🔄 setembro/2026; ampliado em 28/11/2026):** substituiu o *position: fixed* puro, que jogava a Home de volta ao topo ao fechar um modal. Ao abrir (*ui.abrirModalEspecifico*), o sistema lê a rolagem vertical (*window.scrollY*) e congela o fundo com *body.style.top = -scrollY px*; no *style.css*, *body.modal-aberto* aplica *position: fixed; width: 100%; overflow: hidden*, o que também evita o efeito elástico no iOS/Safari. Ao fechar o último modal (*ui.fecharModalEspecifico*), a trava é liberada e o sistema executa *window.scrollTo(0, scrollY)*, devolvendo o usuário exatamente à linha em que estava. Desde 28/11/2026, a abertura grava também a variável CSS *--deslocamento-modal* (e o fechamento a remove), usada para manter a sidebar presa no lugar enquanto o modal está aberto (ver "Sidebar presa na tela no computador").
 
-- **Carimbo de Última Atualização:** todas as funções de salvamento em *transactions.js* e *third-party.js* incluem *await registrarUltimaAlteracao()*, mantendo fiel o indicador de "Última Atualização" da sidebar. Ao criar uma nova função de salvamento, replicar essa chamada.
+- **Carimbo de Última Atualização (🔄 28/11/2026):** as funções de salvamento em *transactions.js* incluem *await registrarUltimaAlteracao()*, mantendo fiel o indicador de "Última Atualização" da sidebar. Ao criar uma nova função de salvamento, replicar essa chamada. **Pendente:** em *third-party.js*, só *adicionarNovaDividaTerceiro* chama a função; marcar reembolso (*atualizarStatusReembolso*), reembolso em lote (*atualizarReembolsoEmLote*), editar despesa (*atualizarDividaUnica*, *atualizarDividaSerie*), excluir despesa (*excluirDividaTerceiroUnica* e a exclusão em série de terceiros) e excluir pessoa (*excluirPessoa*) não atualizam o carimbo.
 
 - **Botões de Ação Padronizados (🆕 20/8/2026):** todos os botões principais de comando no rodapé dos contextos da Home ("Cadastrar Novo...", "Consultar...", "Baixar PDF") usam a classe **.btn-pat-home**, com bordas arredondadas de 8px, peso de fonte semi-bold (600) e alinhamento centralizado. Os botões internos do card de ciclo ativo do Weekly Tracker também passaram de 6px para 8px, mantendo a paridade visual.
 
-- **Nomenclatura sem o sinal "+":** os botões do contexto Patrimônio na Home chamam-se **"Nova categoria"** e **"Novo item"** (com dimensões ampliadas, bordas arredondadas e centralização fixa), na mesma linha do botão **"Nova Transação"** — o sinal "+" foi removido de todos.
+- **Nomenclatura sem o sinal "+" (🔄 28/11/2026):** os botões do contexto Patrimônio na Home chamam-se **"Nova categoria"** e **"Novo item"** (com dimensões ampliadas, bordas arredondadas e centralização fixa), abaixo da árvore (*.patrimonio-home-actions*) — o sinal "+" foi removido de todos. O botão "Nova transação" fica em outro contexto (Transações).
 
 - **Limpeza visual das datas:** o prefixo "Venc:" foi removido da exibição das despesas ordinárias na aba Gerais.
 
-- **Títulos da Home (🆕 21/8/2026):** os títulos dos contextos são **idênticos aos nomes dos botões da sidebar** (ex.: "Gerenciar Orçamentos" passou a ser apenas "Orçamentos") e estão fixados em **1.4em**, para manter a paridade de importância visual que os antigos modais tinham.
+- **Títulos da Home (🆕 21/8/2026; 🔄 28/11/2026):** os títulos dos contextos são **idênticos aos nomes dos botões da sidebar** (ex.: "Gerenciar Orçamentos" passou a ser apenas "Orçamentos") e estão em **1.3em** (estilo nos *\<h2\>* dos contextos e regra *.transactions-list h2*). O tamanho 1.4em é o dos títulos dos modais (*.modal-header h2*).
 
 - **Área de toque no mobile (🆕 21/8/2026):** a classe *.patrimonio-info* recebeu *width: 100%*, para que o clique que abre o extrato funcione em toda a largura da linha no celular.
 
@@ -476,7 +476,7 @@ O módulo **reports.js** abriga a função soberana *obterDadosFinanceirosAgrupa
 
 - **Handlers Unificados (🔄 28/11/2026):** em **main.js**, os ouvintes de eventos (edição, exclusão, transferências) ficam em constantes (ex.: *handlerInteracaoOrcamentos*, *handlerInteracaoCartoes*, *handlerInteracaoTerceiros*, *handlerDrillDownRelatorios*, *handlerInteracaoTracker*) ligadas aos containers da Home. *Esta redação substitui a anterior, em que as mesmas constantes escutavam também os containers dos modais legados, removidos no Lote 3 da auditoria.*
 
-- **Atualização Instantânea (🆕 20/8/2026):** as funções de salvamento em **budgets.js** e **cards.js** disparam o refresh da lista na Home imediatamente após o sucesso no Firestore, eliminando a necessidade de F5 ou recarregamento manual.
+- **Atualização Instantânea (🆕 20/8/2026; 🔄 28/11/2026):** depois de salvar um orçamento ou um cartão, a lista da Home é redesenhada na hora, sem F5. Quem faz isso são os **ouvintes do *main.js*** (o do botão de salvar orçamento chama *ui.renderizarTransacoesDoMes*; o de salvar cartão chama *cards.renderizarListaCartoesCadastrados*), e não as funções de *budgets.js* e *cards.js*. A exceção é *executarAjusteSaldoOrcamento* (🎯, *budgets.js*), que redesenha a tela por conta própria.
 
 - **Soberania do ID no CSS (🔄 28/11/2026):** em **style.css**, as regras de estilo de orçamentos e cartões alcançam os IDs da Home (*\#listaOrcamentosHome*, *\#listaCartoesHome*), preservando o efeito visual de "baldes" coloridos. *Esta redação substitui a anterior: as regras eram compartilhadas com as listas dos modais legados (\#listaOrcamentos, \#listaCartoesCadastrados), que saíram no Lote 3 da auditoria.*
 
@@ -500,13 +500,15 @@ O módulo **reports.js** abriga a função soberana *obterDadosFinanceirosAgrupa
 
   - **Linha morta da Natureza do patrimônio (🆕 28/11/2026):** saiu de *resetModalNovaTransacao* (*transactions.js*) a linha que tentava voltar *elements.subTipoPatrimonio* para "ativo"; esse mapeamento nunca existiu, e a linha nunca fez nada. Não é preciso reiniciar a Natureza (*\#naturezaPatrimonioSelect*) no reset: o formulário de patrimônio só é aberto pelos botões ⊕ ⊖ ≈ ↓ da árvore (*abrirModalPatrimonioRapido*, que preenche e trava a Natureza da categoria da conta) ou pela edição de uma operação (*preencherModalParaEdicao*, que a preenche pela categoria da conta). A opção "Patrimônio" do seletor de tipo da Nova Transação é oculta.
 
+  - **Pendências identificadas na revisão da contextualização (🆕 28/11/2026):** ao conferir este documento contra o código, foram encontrados problemas a tratar em tarefas separadas (cada um está descrito no item correspondente deste documento, com a marcação **Pendente**): (1) séries criadas num dia 29, 30 ou 31 antes de navegar podem pular um mês ("Navegação Blindada"); (2) séries lançadas pelo ➕ de uma fatura de outro mês partem do mês da Home ("Carimbo das novas transações"); (3) o título do formulário de transação não volta a "Nova Transação" (item 9, "Despesa de terceiro"); (4) critério diferente de "orçamento inválido" entre o Saldo do Mês e as listas de Outros Gastos ("Absorção de compras órfãs"); (5) o PDF não oculta contas de patrimônio encerradas ("Fidelidade Histórica"); (6) PDF, Posição Patrimonial: resgates somados de todas as contas no card "Formação de Ativos" e "Resgates" fixo em R\$ 0,00 no card "Recursos para Amortização" ("Foco em Ativos e Legendas Gerenciais"); (7) "Última Atualização" não é carimbada em várias ações de Despesas de terceiros ("Carimbo de Última Atualização"); (8) código morto que escapou do Lote 2, por ter o mesmo nome de funções usadas em outro arquivo: *adicionarNovaDividaTerceiro* em *transactions.js* (a usada é a de *third-party.js*) e *atualizarSelectPessoas* em *third-party.js* (a usada é a de *transactions.js*), além da regra CSS *html.modal-aberto*, nunca aplicada (o JS põe a classe só no *body*); (9) a decidir: o "FECHAMENTO DO MÊS" do extrato do patrimônio inclui operações agendadas para depois de hoje ("Card de fechamento").
+
 **Arquivos Raiz**
 
 - **index.html:** estrutura de telas, modais, containers dos contextos da Home, containers de abas e botões de atalho.
 
 - **style.css:** estilização completa, regras de visibilidade (privacidade), design de "baldes" (inclusive nos IDs da Home), padronização dos botões *.btn-pat-home*, classe *.modal-aberto* com Scroll Offset, ancoragem de topo do *\#modalDetalhesPatrimonio*, *.sticky-month-bar* (com o *.main-content* sem *overflow-y*), sidebar presa no computador (*position: sticky*, com a compensação *--deslocamento-modal* para modais), linha do tempo e responsividade mobile.
 
-- **js/main.js:** o Orquestrador Central. Gerencia a autenticação, snapshots do Firebase, ouvintes de eventos globais unificados (modal + Home), navegação blindada, alternância de contexto na sidebar e persistência de modais ao salvar.
+- **js/main.js:** o Orquestrador Central. Gerencia a autenticação (login, cadastro, verificação de e-mail e saída, via Firebase Auth), snapshots do Firebase, ouvintes de eventos ligados aos containers da Home, navegação blindada e alternância de contexto na sidebar. Os formulários fecham ao salvar; só o modal da fatura permanece aberto ao fundo para conferência.
 
 - **manifest.json / favicon.png:** configurações do PWA.
 
@@ -516,9 +518,9 @@ O módulo **reports.js** abriga a função soberana *obterDadosFinanceirosAgrupa
 
 - **1. state.js:** estado global do app. Armazena transações, orçamentos, ciclos, *faturasConferidas*, *trackerActiveTabIndex*, *patrimonioCategorias*, *patrimonioVisaoProjetada* (modo real ou projetado do patrimônio), *modoVisualizacao* (controla os sete contextos da Home), *pessoasTerceirosExpandidas* (pessoas com a lista aberta em Despesas de terceiros), o array *mesesCarregados* (apenas cache de rede do Firestore, não é ponteiro de data) e os **cinco ponteiros temporais**: *currentDate* (âncora da Home), *reportDate*, *currentFaturaDate*, *dividasTerceirosDate* e *currentPatrimonioExtratoDate*.
 
-- **2. constants.js:** tipos fixos (Receita/Despesa/Cartão/Patrimônio), Categorias, Frequências e mapeamento de operações patrimoniais (ex.: OPERACAO_PATRIMONIO.AMORTIZACAO).
+- **2. constants.js:** tipos fixos de transação (Receita/Despesa/Patrimônio), categorias de despesa (Ordinária/Cartão de crédito), Frequências e mapeamento de operações patrimoniais (ex.: OPERACAO_PATRIMONIO.AMORTIZACAO).
 
-- **3. elements.js:** mapeamento rigoroso de todos os IDs do DOM — entre eles *mesAnoCriacaoPatrimonioInput*, correspondente ao *\#mesAnoCriacaoPatrimonio* do modal *\#modalCadastrarPatrimonioSubcategoria*, gerenciado pelas rotinas *resetFormSubcategoria* e *preencherModalEdicaoSubcategoria* e gravado por *salvarSubcategoria*, e os elementos do encerramento temporal (*\#modalConfirmarExclusaoPatrimonio*, *\#dataCorteExclusaoPatrimonio* e *\#btnConfirmarSoftDeletePatrimonio*).
+- **3. elements.js:** mapeamento dos IDs do DOM usados pelo JS (alguns IDs são lidos diretamente com *getElementById*, sem mapeamento) — entre eles *mesAnoCriacaoPatrimonioInput*, correspondente ao *\#mesAnoCriacaoPatrimonio* do modal *\#modalCadastrarPatrimonioSubcategoria*, gerenciado pelas rotinas *resetFormSubcategoria* e *preencherModalEdicaoSubcategoria* e gravado por *salvarSubcategoria*, e os elementos do encerramento temporal (*\#modalConfirmarExclusaoPatrimonio*, *\#dataCorteExclusaoPatrimonio* e *\#btnConfirmarSoftDeletePatrimonio*).
 
 - **4. utils.js:** funções de formatação, cálculos de data, parse de strings e registro de *lastModified*.
 
@@ -526,25 +528,25 @@ O módulo **reports.js** abriga a função soberana *obterDadosFinanceirosAgrupa
 
 - **6. transactions.js:** gerencia o formulário em cascata, motor de séries (inclusive receitas parceladas), travas dos campos de parcelas na edição, atalhos rápidos, formulários pré-preenchidos e travados a partir dos ícones da árvore de patrimônio, **motor de delta do Ajuste de Valor** (converte o saldo final informado em transação de diferença), blindagem de edições futuras no Tracker, blindagem dos seletores contra *onSnapshot* (*popularSeletoresFixos*, *popularSelectTransacaoPatrimonio*, que também filtra as contas patrimoniais encerradas) e exibição de saldo de resgate em tempo real.
 
-- **7. budgets.js:** gerencia orçamentos temporais, propagação futuro, exclusão por nome (Série), pergunta de escopo (mês ou série) antes da edição, o **Ajuste Rápido de Saldo (🎯)** com recálculo mês a mês em consulta única ao Firestore e o refresh imediato da lista na Home após o salvamento.
+- **7. budgets.js:** gerencia orçamentos temporais, propagação futuro, exclusão por nome (Série), pergunta de escopo (mês ou série) antes da edição e o **Ajuste Rápido de Saldo (🎯)** com recálculo mês a mês em consulta única ao Firestore (que redesenha a tela ao terminar). O redesenho após salvar um orçamento comum é feito pelo *main.js*.
 
 - **8. weekly-tracker.js** (interface: "Ciclos dos cartões")**:** gerencia a lógica de metas, abas, linha do tempo segmentada, transbordo (Waterfall) e motor de recuperabilidade. A função *renderizarTracker* renderiza só no contexto Ciclos dos cartões da Home.
 
-- **9. cards.js:** gestão de faturas, auditoria de compras, status de conferência (gravando *faturaPaga* nas transações do usuário e nas dívidas de terceiros do mesmo cartão e mês), **Soft Delete de cartões** (*prepararSoftDeleteCartao* e *executarSoftDeleteCartao*, campo *dataExclusao*, com exclusão permanente das compras do usuário a partir do mês de corte — rotina distinta da do patrimônio, ver item 5) e refresh imediato da lista na Home após o salvamento.
+- **9. cards.js:** gestão de faturas, auditoria de compras, status de conferência (*atualizarStatusConferenciaFatura*, que grava na coleção *faturasConferidas*), status de pagamento da fatura (*atualizarStatusPagoFatura*, que grava *paga* nas transações do usuário e *faturaPaga* nas dívidas de terceiros do mesmo cartão e mês) e **Soft Delete de cartões** (*prepararSoftDeleteCartao* e *executarSoftDeleteCartao*, campo *dataExclusao*, com exclusão permanente das compras do usuário a partir do mês de corte — rotina distinta da do patrimônio, ver item 5). O salvamento do cadastro de cartão fica no *main.js*.
 
 - **10. third-party.js** (interface: "Despesas de terceiros"; coleção *dividasTerceiros*)**:** gestão das despesas reembolsáveis, pessoas, interface em acordeão, reembolsos em lote e exibição da categoria (Ordinária ou cartão) em cada despesa da lista (*renderizarDividasDoMes* renderiza só no contexto da Home).
 
-- **11. auth.js:** fluxos de login, cadastro, verificação de e-mail e exibição de "Última Atualização".
+- **11. auth.js:** funções auxiliares de interface da autenticação (mensagens de retorno, tradução de erros, tela de verificação de e-mail, reset do modal) e exibição da "Última Atualização" (*exibirDataUltimaAtualizacao*, texto "Atualizado em …"). As chamadas ao Firebase Auth (login, cadastro, verificação e saída) ficam no *main.js*.
 
 - **12. search.js:** motor de busca híbrido (Local + Firestore) e Busca Profunda.
 
 - **13. reports.js:** abriga o **motor de cálculo centralizado** *obterDadosFinanceirosAgrupados(date)* e sua auxiliar *obterNaturezaTransacao(t)* — fonte única dos números do resumo da sidebar, do contexto de Relatórios e do PDF —, além do processamento do relatório visual, da identificação das parcelas que encerram no mês e da interatividade drill-down.
 
-- **14. export.js:** construção estética do PDF (design em containers) com ordenação analítica hierárquica, posição patrimonial histórica e legendas gerenciais, consumindo os dados do motor centralizado de fluxo e importando *obterSaldoItemAteMes* para todo cálculo de estoque.
+- **14. export.js:** construção estética do PDF (design em containers) com ordenação analítica hierárquica, posição patrimonial histórica e legendas gerenciais, consumindo os dados do motor centralizado de fluxo e importando *obterSaldoItemAteMes* para todo cálculo de estoque. É também onde são calculados a **TCP** e o **Índice de Destinação para Amortização**, exibidos só no PDF.
 
 - **15. firebase-config.js:** inicialização e configuração do acesso ao banco de dados.
 
-- **16. patrimony.js:** árvore hierárquica (Categorias e Itens) renderizada pela função *renderizarListaPatrimonioHierarquica*, com layout responsivo de duas/três linhas, ocultação de contas não nascidas, botões de operação direta (⊕ ⊖ ≈ ↓), extrato temporizado do item (*abrirHistoricoPatrimonio*, com exclusão de ajustes), apuração da TCP e dos índices de destinação, o encerramento temporal de contas (*prepararSoftDeleteSubcategoria* e *executarSoftDeleteSubcategoria*) e, sobretudo, a função *obterSaldoItemAteMes* — motor único do saldo de estoque, com corte pelo *mesAnoCriacao*.
+- **16. patrimony.js:** árvore hierárquica (Categorias e Itens) renderizada pela função *renderizarListaPatrimonioHierarquica*, com layout responsivo de duas/três linhas, ocultação de contas não nascidas, botões de operação direta (⊕ ⊖ ≈ ↓), extrato temporizado do item (*abrirHistoricoPatrimonio*, com exclusão de ajustes), o encerramento temporal de contas (*prepararSoftDeleteSubcategoria* e *executarSoftDeleteSubcategoria*) e, sobretudo, a função *obterSaldoItemAteMes* — motor único do saldo de estoque, com corte pelo *mesAnoCriacao*. (A TCP e os índices são calculados no *export.js*.)
 
 - **17. backup.js (🆕 22/11/2026):** backup local em .json. A função *baixarBackupJson* lê diretamente do Firestore o documento do usuário e as 12 subcoleções listadas em *COLECOES_BACKUP*, gera o arquivo para download e grava *ultimoBackup*; a função *exibirLembreteBackup* exibe a frase do lembrete de 30 dias na sidebar. Ver item 10 da Lógica de Funcionamento.
 
