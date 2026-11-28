@@ -17,10 +17,6 @@ body {
 }
 
 /* NOVO: Trava a rolagem da página quando um modal está aberto (com suporte a Scroll Offset) */
-html.modal-aberto {
-  overflow: hidden !important;
-}
-
 body.modal-aberto {
   overflow: hidden !important;
   width: 100% !important;

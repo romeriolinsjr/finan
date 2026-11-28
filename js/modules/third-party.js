@@ -285,28 +285,6 @@ export function obterDadosFormularioTerceiros() {
   return dados;
 }
 
-export function atualizarSelectPessoas(idParaSelecionar = null) {
-  const pessoaSelect = elements.pessoaSelect;
-  if (!pessoaSelect) return;
-
-  const valorSelecionadoAnteriormente = pessoaSelect.value;
-
-  let opcoesHTML = '<option value="">-- Selecione a Pessoa --</option>';
-  state.pessoas.forEach((p) => {
-    opcoesHTML += `<option value="${p.id}">${p.nome}</option>`;
-  });
-  opcoesHTML +=
-    '<option value="cadastrar_nova">Cadastrar nova pessoa...</option>';
-
-  pessoaSelect.innerHTML = opcoesHTML;
-
-  if (idParaSelecionar) {
-    pessoaSelect.value = idParaSelecionar;
-  } else {
-    pessoaSelect.value = valorSelecionadoAnteriormente;
-  }
-}
-
 export async function adicionarNovaDividaTerceiro(dados) {
   if (!state.currentUser) {
     alert("Erro: Nenhum usuário logado para salvar a despesa.");
@@ -322,6 +300,14 @@ export async function adicionarNovaDividaTerceiro(dados) {
   }
   if (dados.valor <= 0) {
     alert("O valor da despesa deve ser maior que zero.");
+    return false;
+  }
+  // Sem a quantidade de parcelas, nenhuma parcela seria gerada e o app avisaria sucesso sem gravar nada
+  if (
+    dados.frequencia === CONSTS.FREQUENCIA.PARCELADA &&
+    (!dados.totalParcelas || dados.totalParcelas < 1)
+  ) {
+    alert("Por favor, informe o número de parcelas.");
     return false;
   }
 
