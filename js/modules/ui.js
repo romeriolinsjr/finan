@@ -177,10 +177,6 @@ export function abrirModalEspecifico(
         elements.orcamentoEditIdInput.value = idParaEditar;
         callbacks.preencherModalEdicaoOrcamento(idParaEditar);
       }
-    } else if (tipoModal === "relatorios") {
-      state.reportDate = new Date(state.currentDate);
-      if (callbacks.popularModalRelatorio)
-        callbacks.popularModalRelatorio(state.reportDate);
     } else if (tipoModal === "gerenciarPessoas") {
       if (callbacks.renderizarListaPessoas) callbacks.renderizarListaPessoas();
     }

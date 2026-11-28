@@ -1652,11 +1652,6 @@ body.modal-aberto {
   }
 }
 
-/* NOVO: Impede a rolagem elástica horizontal especificamente no corpo do modal de relatórios */
-#relatorioCorpo {
-  overflow-x: hidden;
-}
-
 /* ESTILOS PARA O RODAPÉ DA BARRA LATERAL (ZONA DE COR) */
 .sidebar-footer {
   margin-top: auto;

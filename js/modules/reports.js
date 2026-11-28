@@ -154,13 +154,10 @@ export function obterDadosFinanceirosAgrupados(date) {
 }
 
 export function popularModalRelatorio(date) {
-  const isHomeContext = state.modoVisualizacao === "relatorios";
-  const targetCorpo = isHomeContext
-    ? elements.relatorioCorpoHome
-    : elements.relatorioCorpo;
-  const targetTitulo = isHomeContext
-    ? document.querySelector("#headerContextRelatorio h2")
-    : elements.relatorioTitulo;
+  // Só renderiza no contexto Relatórios da Home (o antigo modal de relatórios foi removido)
+  if (state.modoVisualizacao !== "relatorios") return;
+  const targetCorpo = elements.relatorioCorpoHome;
+  const targetTitulo = document.querySelector("#headerContextRelatorio h2");
 
   if (!targetCorpo || !targetTitulo) return;
 
@@ -169,19 +166,9 @@ export function popularModalRelatorio(date) {
   state.reportDate = new Date(date);
 
   const mesAno = getMesAnoChave(date);
-  const nomeMes = date.toLocaleString("pt-BR", { month: "long" });
-  const tituloTexto = `Relatório de ${nomeMes.charAt(0).toUpperCase() + nomeMes.slice(1)}/${date.getFullYear()}`;
 
-  // Padronização: Na Home exibe apenas "Relatórios", no Modal mantém o detalhamento do mês
-  targetTitulo.textContent = isHomeContext ? "Relatórios" : tituloTexto;
-
-  // No modo Home, a navegação de data é feita pelos botões globais do header.
-  if (!isHomeContext && elements.btnRelatorioProximo) {
-    const limitDate = new Date();
-    limitDate.setMonth(limitDate.getMonth() + 24);
-    elements.btnRelatorioProximo.disabled =
-      getMesAnoChave(date) >= getMesAnoChave(limitDate);
-  }
+  // Na Home o título é sempre "Relatórios"; a navegação de data é feita pelos botões globais do header.
+  targetTitulo.textContent = "Relatórios";
 
   let primeiroMesAno =
     state.transacoes.length > 0

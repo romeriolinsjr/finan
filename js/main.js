@@ -1569,23 +1569,12 @@ document.addEventListener("DOMContentLoaded", () => {
     );
   }
 
-  if (elements.btnDownloadPDF || elements.btnDownloadPDFHome) {
+  if (elements.btnDownloadPDFHome) {
     const handlerDownload = () => {
-      const originalDate = new Date(state.currentDate);
-      // Se estiver no modal, sincroniza com a data do modal, senão usa a data da Home
-      if (elements.modalRelatorios.style.display === "flex") {
-        state.currentDate = new Date(state.reportDate);
-      }
-
-      exportMod.gerarExtratoMensalPDF().then(() => {
-        state.currentDate = originalDate;
-      });
+      exportMod.gerarExtratoMensalPDF();
     };
 
-    if (elements.btnDownloadPDF)
-      elements.btnDownloadPDF.addEventListener("click", handlerDownload);
-    if (elements.btnDownloadPDFHome)
-      elements.btnDownloadPDFHome.addEventListener("click", handlerDownload);
+    elements.btnDownloadPDFHome.addEventListener("click", handlerDownload);
   }
 
   if (elements.btnQuickAddOrdinary) {
@@ -1800,22 +1789,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  elements.btnRelatorioAnterior.addEventListener("click", async () => {
-    state.reportDate.setMonth(state.reportDate.getMonth() - 1);
-    const mesAno = utils.getMesAnoChave(state.reportDate);
-    // Garante os dados antes de gerar o relatório
-    await garantirDadosDoMes(mesAno);
-    reports.popularModalRelatorio(state.reportDate);
-  });
-
-  elements.btnRelatorioProximo.addEventListener("click", async () => {
-    state.reportDate.setMonth(state.reportDate.getMonth() + 1);
-    const mesAno = utils.getMesAnoChave(state.reportDate);
-    // Garante os dados antes de gerar o relatório
-    await garantirDadosDoMes(mesAno);
-    reports.popularModalRelatorio(state.reportDate);
-  });
-
   // --- INTERATIVIDADE DRILL-DOWN NOS RELATÓRIOS (MODAL E HOME) ---
   const handlerDrillDownRelatorios = (e) => {
     // 1. Drill-down de Categorias (Despesas e Patrimônio)
@@ -1847,12 +1820,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
-  if (elements.relatorioCorpo) {
-    elements.relatorioCorpo.addEventListener(
-      "click",
-      handlerDrillDownRelatorios,
-    );
-  }
   if (elements.relatorioCorpoHome) {
     elements.relatorioCorpoHome.addEventListener(
       "click",
