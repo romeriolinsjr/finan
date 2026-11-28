@@ -84,24 +84,30 @@ export async function gerarExtratoMensalPDF() {
   let saldoAcumuladoAtivos = 0;
   let saldoInicialAtivos = 0;
 
+  // Mesmo filtro da árvore da Home: a conta aparece a partir do mês de criação e até o mês do encerramento (Soft Delete de patrimônio)
+  const contaVisivelNoMes = (s, mes) =>
+    (!s.mesAnoCriacao || s.mesAnoCriacao <= mes) &&
+    (!s.deletado || !s.mesAnoExclusao || mes <= s.mesAnoExclusao);
+
   const dadosEstoqueAtivos = (state.patrimonioCategorias || [])
     .filter(
       (cat) =>
         cat.tipo === CONSTS.SUBTIPO_PATRIMONIO.ATIVO || cat.tipo === "ativo",
     )
     .map((cat) => {
-      // Filtra apenas itens existentes até o mês de referência consultado
       const filhos = (state.patrimonioSubcategorias || []).filter(
-        (s) =>
-          s.categoriaId === cat.id &&
-          (!s.mesAnoCriacao || s.mesAnoCriacao <= mesAno),
+        (s) => s.categoriaId === cat.id,
       );
       let totalCat = 0;
       filhos.forEach((sub) => {
-        const saldoFinalItem = obterSaldoItemAteMes(sub.id, mesAno);
-        const saldoInicialItem = obterSaldoItemAteMes(sub.id, mesAnoAnterior);
-        totalCat += saldoFinalItem;
-        saldoInicialAtivos += saldoInicialItem;
+        // Saldo final: contas visíveis no mês consultado
+        if (contaVisivelNoMes(sub, mesAno)) {
+          totalCat += obterSaldoItemAteMes(sub.id, mesAno);
+        }
+        // Saldo inicial da TCP: o fechamento do mês anterior, com as contas visíveis naquele mês
+        if (contaVisivelNoMes(sub, mesAnoAnterior)) {
+          saldoInicialAtivos += obterSaldoItemAteMes(sub.id, mesAnoAnterior);
+        }
       });
       saldoAcumuladoAtivos += totalCat;
       return { nome: cat.nome, saldo: totalCat };
@@ -422,13 +428,13 @@ export async function gerarExtratoMensalPDF() {
     currentY + 15,
   );
   doc.text(
-    `Resgates: ${formatCurrency(dados.totalResgates)}`,
+    `Resgates: ${formatCurrency(dados.totalResgatesAtivos)}`,
     margin + 5,
     currentY + 20,
   );
   doc.setFont("helvetica", "bold");
   doc.text(
-    `Investimento Líquido: ${formatCurrency(dados.totalAportesAtivos - dados.totalResgates)}`,
+    `Investimento Líquido: ${formatCurrency(dados.totalAportesAtivos - dados.totalResgatesAtivos)}`,
     margin + 5,
     currentY + 27,
   );
@@ -448,10 +454,14 @@ export async function gerarExtratoMensalPDF() {
     secondColX + 5,
     currentY + 15,
   );
-  doc.text(`Resgates: ${formatCurrency(0)}`, secondColX + 5, currentY + 20);
+  doc.text(
+    `Resgates: ${formatCurrency(dados.totalResgatesReducao)}`,
+    secondColX + 5,
+    currentY + 20,
+  );
   doc.setFont("helvetica", "bold");
   doc.text(
-    `Investimento Líquido: ${formatCurrency(dados.totalAportesReducao)}`,
+    `Investimento Líquido: ${formatCurrency(dados.totalAportesReducao - dados.totalResgatesReducao)}`,
     secondColX + 5,
     currentY + 27,
   );

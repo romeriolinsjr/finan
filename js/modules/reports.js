@@ -68,6 +68,18 @@ export function obterDadosFinanceirosAgrupados(date) {
 
   const totalAportesReducao = totalAportesGeral - totalAportesAtivos;
 
+  // Mesma separação para os resgates (exibição nos cards do PDF; o total de resgates não muda)
+  const totalResgatesAtivos = transacoesDoMes
+    .filter(
+      (t) =>
+        t.tipo === CONSTS.TIPO_TRANSACAO.PATRIMONIO &&
+        t.operacao === "resgate" &&
+        obterNaturezaTransacao(t) === "ativo",
+    )
+    .reduce((s, t) => s + t.valor, 0);
+
+  const totalResgatesReducao = totalResgates - totalResgatesAtivos;
+
   // 3. Despesas e Orçamentos
   let totalGastoRealCartao = 0;
   let totalGastoRealOrdinario = 0;
@@ -132,6 +144,8 @@ export function obterDadosFinanceirosAgrupados(date) {
   return {
     totalReceitas,
     totalResgates,
+    totalResgatesAtivos,
+    totalResgatesReducao,
     totalAportesAtivos,
     totalAportesReducao,
     totalAportesGeral,
