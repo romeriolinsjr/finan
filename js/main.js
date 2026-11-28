@@ -1152,20 +1152,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Novo: Abre o modal de cadastro/edição (Padronizado com Cartões)
-  elements.btnAbrirModalCadastroOrcamento.addEventListener("click", () => {
-    ui.fecharModalEspecifico(elements.modalOrcamentos);
-    elements.modalCadastrarOrcamento.dataset.returnTo = "modalOrcamentos";
-    ui.abrirModalEspecifico(
-      elements.modalCadastrarOrcamento,
-      null,
-      "orcamentoCadastroEdicao", // Nome para o seletor de reset no ui.js
-      {
-        resetFormOrcamento: budgets.resetFormOrcamento,
-      },
-    );
-  });
-
   // Salva o orçamento utilizando o escopo pré-selecionado (ou "novo" se for criação)
   elements.btnSalvarOrcamento.addEventListener("click", () => {
     const id = elements.orcamentoEditIdInput.value;
@@ -1221,19 +1207,9 @@ document.addEventListener("DOMContentLoaded", () => {
       // Re-sincroniza a memória com o banco
       await garantirDadosDoMes(mesAnoAtual);
 
-      const returnTo = elements.modalCadastrarOrcamento.dataset.returnTo;
-      elements.modalCadastrarOrcamento.dataset.returnTo = "";
-
       // Fecha os modais de formulário e confirmação
       ui.fecharModalEspecifico(elements.modalConfirmarEscopoOrcamento);
       ui.fecharModalEspecifico(elements.modalCadastrarOrcamento);
-
-      // Se deve retornar ao gerenciador, reabre ele com a lista atualizada
-      if (returnTo === "modalOrcamentos") {
-        ui.abrirModalEspecifico(elements.modalOrcamentos, null, "orcamentos", {
-          renderizarListaOrcamentos: budgets.renderizarListaOrcamentos,
-        });
-      }
 
       // Atualiza visualmente a tela inicial e o resumo
       ui.renderizarTransacoesDoMes();
@@ -1263,19 +1239,12 @@ document.addEventListener("DOMContentLoaded", () => {
   function prepararFormularioEdicaoOrcamento(tipoEdicao) {
     const id =
       elements.modalConfirmarEscopoOrcamento.dataset.orcamentoIdParaEditar;
-    const returnTo = elements.modalConfirmarEscopoOrcamento.dataset.returnTo;
 
     // Limpa a sinalização de fluxo e fecha o modal de pergunta
     elements.modalConfirmarEscopoOrcamento.dataset.fluxo = "";
     ui.fecharModalEspecifico(elements.modalConfirmarEscopoOrcamento);
 
-    // Se o usuário estava no gerenciador, fecha ele para não sobrepor o formulário
-    if (returnTo === "modalOrcamentos") {
-      ui.fecharModalEspecifico(elements.modalOrcamentos);
-    }
-
     // Armazena o tipo de edição escolhido para ser usado no clique final do "Salvar"
-    elements.modalCadastrarOrcamento.dataset.returnTo = returnTo;
     elements.modalCadastrarOrcamento.dataset.tipoEdicao = tipoEdicao;
 
     ui.abrirModalEspecifico(
@@ -1291,19 +1260,15 @@ document.addEventListener("DOMContentLoaded", () => {
   elements.btnOrcamentoCancelar.addEventListener("click", () =>
     ui.fecharModalEspecifico(elements.modalConfirmarEscopoOrcamento),
   );
-  // --- INTERATIVIDADE DE GESTÃO DE ORÇAMENTOS (MODAL E HOME) ---
+  // --- INTERATIVIDADE DE GESTÃO DE ORÇAMENTOS (HOME) ---
   const handlerInteracaoOrcamentos = (e) => {
     const button = e.target.closest("button");
     const id = button?.dataset.id;
     if (!id) return;
 
     if (button.classList.contains("btn-edit-orcamento")) {
-      const returnTo =
-        state.modoVisualizacao === "orcamentos" ? "" : "modalOrcamentos";
-
       // Armazena temporariamente os dados necessários para quando o escopo for escolhido
       elements.modalConfirmarEscopoOrcamento.dataset.orcamentoIdParaEditar = id;
-      elements.modalConfirmarEscopoOrcamento.dataset.returnTo = returnTo;
       elements.modalConfirmarEscopoOrcamento.dataset.fluxo = "inicio-edicao";
 
       const orcamento = state.orcamentos.find((o) => o.id === id);
@@ -1326,11 +1291,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
-  if (elements.listaOrcamentosUl)
-    elements.listaOrcamentosUl.addEventListener(
-      "click",
-      handlerInteracaoOrcamentos,
-    );
   if (elements.listaOrcamentosHomeUl)
     elements.listaOrcamentosHomeUl.addEventListener(
       "click",
@@ -1341,7 +1301,6 @@ document.addEventListener("DOMContentLoaded", () => {
     elements.btnAbrirModalCadastroOrcamentoHome.addEventListener(
       "click",
       () => {
-        elements.modalCadastrarOrcamento.dataset.returnTo = "";
         ui.abrirModalEspecifico(
           elements.modalCadastrarOrcamento,
           null,

@@ -161,9 +161,6 @@ export function abrirModalEspecifico(
         elements.cartaoEditIdInput.value = idParaEditar;
         callbacks.preencherModalEdicaoCartao(idParaEditar);
       }
-    } else if (tipoModal === "orcamentos") {
-      if (callbacks.renderizarListaOrcamentos)
-        callbacks.renderizarListaOrcamentos();
     } else if (tipoModal === "orcamentoCadastroEdicao") {
       state.isOrcamentoEditMode = !!idParaEditar;
       if (callbacks.resetFormOrcamento) callbacks.resetFormOrcamento();

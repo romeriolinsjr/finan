@@ -155,10 +155,6 @@ export const elements = {
   btnAjustesFatura: document.getElementById("btnAjustesFatura"),
   btnFaturaAnterior: document.getElementById("btnFaturaAnterior"),
   btnFaturaProxima: document.getElementById("btnFaturaProxima"),
-  modalOrcamentos: document.getElementById("modalOrcamentos"),
-  btnAbrirModalCadastroOrcamento: document.getElementById(
-    "btnAbrirModalCadastroOrcamento",
-  ),
   modalCadastrarOrcamento: document.getElementById("modalCadastrarOrcamento"),
   modalFormOrcamentoTitulo: document.getElementById("modalFormOrcamentoTitulo"),
   orcamentoEditIdInput: document.getElementById("orcamentoEditId"),
@@ -166,7 +162,6 @@ export const elements = {
   valorOrcamentoInput: document.getElementById("valorOrcamento"),
   diaOrcamentoInput: document.getElementById("diaOrcamento"),
   btnSalvarOrcamento: document.getElementById("btnSalvarOrcamento"),
-  listaOrcamentosUl: document.getElementById("listaOrcamentos"),
   modalDetalhesOrcamento: document.getElementById("modalDetalhesOrcamento"),
   orcamentoDetalhesTitulo: document.getElementById("orcamentoDetalhesTitulo"),
   orcamentoDetalhesTotal: document.getElementById("orcamentoDetalhesTotal"),

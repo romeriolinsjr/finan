@@ -10,10 +10,9 @@ import {
 } from "./utils.js";
 
 export function renderizarListaOrcamentos() {
-  const isHomeContext = state.modoVisualizacao === "orcamentos";
-  const listaUl = isHomeContext
-    ? elements.listaOrcamentosHomeUl
-    : elements.listaOrcamentosUl;
+  // Só renderiza no contexto Orçamentos da Home (o antigo modal de orçamentos foi removido)
+  if (state.modoVisualizacao !== "orcamentos") return;
+  const listaUl = elements.listaOrcamentosHomeUl;
 
   if (!listaUl) return;
   listaUl.innerHTML = "";
