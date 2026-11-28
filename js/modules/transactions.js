@@ -851,12 +851,59 @@ export async function adicionarNovasTransacoes(dados) {
   );
   const nomeOrcamentoAlvo = orcamentoOriginal ? orcamentoOriginal.nome : null;
 
+  // Orçamentos criados pela pavimentação preventiva das séries (gravados antes das transações)
+  const escritasPavimentacao = [];
+
   if (dados.frequencia === "recorrente" || dados.frequencia === "parcelada") {
     const serieId = db.collection("users").doc().id;
     const totalMeses =
       dados.frequencia === "parcelada"
         ? dados.totalParcelas - dados.parcelaAtual + 1
         : 60;
+
+    // Pavimentação Preventiva (como na edição de séries e no "Adiar parcela"): numa série ligada a orçamento,
+    // cada mês da série ainda sem orçamentos recebe a cópia dos orçamentos do último mês anterior que os tenha
+    let mapaMensalOrcamentos = {};
+    if (nomeOrcamentoAlvo) {
+      // state.orcamentos é mantido completo pela escuta do Firebase
+      state.orcamentos.forEach((o) => {
+        if (!o.mesAnoReferencia) return;
+        if (!mapaMensalOrcamentos[o.mesAnoReferencia])
+          mapaMensalOrcamentos[o.mesAnoReferencia] = [];
+        mapaMensalOrcamentos[o.mesAnoReferencia].push(o);
+      });
+
+      for (let i = 0; i < totalMeses; i++) {
+        const mesObj = parseDateString(mesAnoBase);
+        mesObj.setMonth(mesObj.getMonth() + i);
+        const mesReq = getMesAnoChave(mesObj);
+        if (
+          !mapaMensalOrcamentos[mesReq] ||
+          mapaMensalOrcamentos[mesReq].length === 0
+        ) {
+          const mesBase = Object.keys(mapaMensalOrcamentos)
+            .filter(
+              (m) => m < mesReq && mapaMensalOrcamentos[m].length > 0,
+            )
+            .sort()
+            .reverse()[0];
+          if (mesBase) {
+            mapaMensalOrcamentos[mesReq] = [];
+            mapaMensalOrcamentos[mesBase].forEach((orcBase) => {
+              const newRef = db
+                .collection("users")
+                .doc(state.currentUser.uid)
+                .collection("orcamentos")
+                .doc();
+              const newData = { ...orcBase, mesAnoReferencia: mesReq };
+              delete newData.id;
+              escritasPavimentacao.push({ ref: newRef, data: newData });
+              mapaMensalOrcamentos[mesReq].push({ ...newData, id: newRef.id });
+            });
+          }
+        }
+      }
+    }
 
     for (let i = 0; i < totalMeses; i++) {
       const dataBaseOriginal =
@@ -895,10 +942,9 @@ export async function adicionarNovasTransacoes(dados) {
 
       let orcamentoIdVinculo = null;
       if (nomeOrcamentoAlvo) {
-        const orcNoMes = state.orcamentos.find(
-          (o) =>
-            o.nome === nomeOrcamentoAlvo &&
-            o.mesAnoReferencia === mesReferenciaChave,
+        // Procura no mapa de memória, que inclui os orçamentos pavimentados acima
+        const orcNoMes = (mapaMensalOrcamentos[mesReferenciaChave] || []).find(
+          (o) => o.nome === nomeOrcamentoAlvo,
         );
         orcamentoIdVinculo = orcNoMes ? orcNoMes.id : null;
       }
@@ -924,26 +970,13 @@ export async function adicionarNovasTransacoes(dados) {
   } else {
     const statusInicialPago =
       state.isQuickAddMode && dados.categoria === "ordinaria" ? true : false;
-    const transacaoUnica = {
+    transacoesParaAdicionar.push({
       ...dados,
       nome: dados.nomeBase,
       paga: statusInicialPago,
       serieId: null,
       mesAnoReferencia: mesAnoBase,
-    };
-    // Compra única pelo ➕ de uma fatura de outro mês: a lista de orçamentos do formulário é a do mês da Home.
-    // Vincula ao orçamento de mesmo nome do mês da fatura (se não houver, a compra cai em "Outros Gastos").
-    if (
-      orcamentoOriginal &&
-      orcamentoOriginal.mesAnoReferencia !== mesAnoBase
-    ) {
-      const orcNoMes = state.orcamentos.find(
-        (o) =>
-          o.nome === nomeOrcamentoAlvo && o.mesAnoReferencia === mesAnoBase,
-      );
-      transacaoUnica.orcamentoId = orcNoMes ? orcNoMes.id : null;
-    }
-    transacoesParaAdicionar.push(transacaoUnica);
+    });
   }
 
   const batch = db.batch();
@@ -983,6 +1016,14 @@ export async function adicionarNovasTransacoes(dados) {
   });
 
   try {
+    // Grava primeiro os orçamentos pavimentados, em partes, para não ultrapassar o limite de uma gravação em lote
+    for (let i = 0; i < escritasPavimentacao.length; i += 400) {
+      const batchPavimentacao = db.batch();
+      escritasPavimentacao
+        .slice(i, i + 400)
+        .forEach(({ ref, data }) => batchPavimentacao.set(ref, data));
+      await batchPavimentacao.commit();
+    }
     await batch.commit();
     await registrarUltimaAlteracao();
     return transacoesParaAdicionar.length;
@@ -1022,8 +1063,16 @@ export function popularSeletoresFixos() {
   }
 
   // Orçamentos
-  // Obtemos o mês que está sendo exibido na tela para filtrar a lista
-  const mesAnoAtualVisivel = getMesAnoChave(state.currentDate);
+  // Obtemos o mês do lançamento para filtrar a lista: o da compra em edição, o da fatura aberta (➕ da fatura) ou o da Home
+  const transacaoEmEdicao =
+    state.isEditMode && state.editingTransactionId
+      ? state.transacoes.find((t) => t.id === state.editingTransactionId)
+      : null;
+  const mesAnoAtualVisivel = transacaoEmEdicao?.mesAnoReferencia
+    ? transacaoEmEdicao.mesAnoReferencia
+    : state.isQuickAddMode && state.currentFaturaDate
+      ? getMesAnoChave(state.currentFaturaDate)
+      : getMesAnoChave(state.currentDate);
 
   // Filtramos apenas os orçamentos que pertencem a este mês e que não são os fixos
   let hOrc = '<option value="">Nenhum (Outros Gastos)</option>';
