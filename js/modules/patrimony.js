@@ -56,7 +56,7 @@ export function obterSaldoItemAteMes(
  * Gerencia a alternância entre Saldo Real (Hoje) e Saldo Projetado.
  */
 export function renderizarListaPatrimonioHierarquica(
-  targetUl = elements.listaPatrimonioHierarquicaUl,
+  targetUl, // Árvore da Home (o antigo modal de patrimônio foi removido)
   isHome = false,
 ) {
   if (!targetUl) return;
@@ -259,9 +259,7 @@ export function renderizarListaPatrimonioHierarquica(
     )
     .reduce((acc, sub) => acc + calcularSaldoItemArvore(sub.id), 0);
 
-  const elementoExibicao = isHome
-    ? elements.valorPatrimonioLiquidoHome
-    : elements.valorPatrimonioLiquido;
+  const elementoExibicao = isHome ? elements.valorPatrimonioLiquidoHome : null;
   if (elementoExibicao)
     elementoExibicao.textContent = formatCurrency(totalGeralCalculo);
 }

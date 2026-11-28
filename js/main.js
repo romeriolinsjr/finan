@@ -368,11 +368,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (elements.modalConsultarTerceiros.style.display === "flex")
         third.renderizarDividasDoMes();
-
-      // REATIVIDADE PATRIMÔNIO
-      if (elements.modalPatrimonio.style.display === "flex") {
-        patrimony.renderizarListaPatrimonioHierarquica();
-      }
     };
 
     // 1. ESCUTA DO DOCUMENTO DO USUÁRIO (Restaura e mantém Data da Última Alteração)
@@ -983,41 +978,11 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  elements.btnAbrirModalNovaCategoriaPatrimonio.addEventListener(
-    "click",
-    () => {
-      // PADRONIZAÇÃO: O modal pai (Patrimônio) permanece aberto ao fundo
-      ui.abrirModalEspecifico(
-        elements.modalCadastrarPatrimonioCategoria,
-        null,
-        "patrimonioForm",
-        {
-          resetForm: patrimony.resetFormCategoria,
-        },
-      );
-    },
-  );
-
   elements.btnSalvarPatrimonioCategoria.addEventListener("click", async () => {
     await patrimony.salvarCategoria();
     // Fecha apenas o formulário. O modal pai já está ao fundo e será atualizado pelo snapshot
     ui.fecharModalEspecifico(elements.modalCadastrarPatrimonioCategoria);
   });
-
-  elements.btnAbrirModalNovaSubcategoriaPatrimonio.addEventListener(
-    "click",
-    () => {
-      // PADRONIZAÇÃO: O modal pai (Patrimônio) permanece aberto ao fundo
-      ui.abrirModalEspecifico(
-        elements.modalCadastrarPatrimonioSubcategoria,
-        null,
-        "patrimonioForm",
-        {
-          resetForm: patrimony.resetFormSubcategoria,
-        },
-      );
-    },
-  );
 
   elements.btnSalvarPatrimonioSubcategoria.addEventListener(
     "click",
@@ -1027,54 +992,6 @@ document.addEventListener("DOMContentLoaded", () => {
       ui.fecharModalEspecifico(elements.modalCadastrarPatrimonioSubcategoria);
     },
   );
-
-  // GATILHOS DE EDIÇÃO E EXCLUSÃO NA LISTA DE PATRIMÔNIO
-  elements.listaPatrimonioHierarquicaUl.addEventListener("click", async (e) => {
-    const btn = e.target.closest("button");
-    const infoArea = e.target.closest(".patrimonio-info");
-
-    // A. Clique na área do nome/saldo (patrimonio-info) abre o histórico detalhado
-    if (infoArea && !btn) {
-      const id = infoArea.dataset.id;
-      // Chama a função que agora usa o tipo 'patrimonioHistorico'
-      patrimony.abrirHistoricoPatrimonio(id, ui.abrirModalEspecifico);
-      return;
-    }
-
-    // B. Clique nos botões de ação (✎ ou ✖)
-    if (btn) {
-      const id = btn.dataset.id;
-
-      if (btn.classList.contains("btn-move-pat-cat")) {
-        const { id, dir } = btn.dataset;
-        patrimony.moverCategoriaPatrimonio(id, dir);
-      } else if (btn.classList.contains("btn-edit-pat-cat")) {
-        // PADRONIZAÇÃO: Mantém o modal pai aberto ao fundo
-        ui.abrirModalEspecifico(
-          elements.modalCadastrarPatrimonioCategoria,
-          id,
-          "patrimonioForm",
-          {
-            preencherModal: patrimony.preencherModalEdicaoCategoria,
-          },
-        );
-      } else if (btn.classList.contains("btn-delete-pat-cat")) {
-        await patrimony.excluirCategoria(id);
-      } else if (btn.classList.contains("btn-edit-pat-sub")) {
-        // PADRONIZAÇÃO: Mantém o modal pai aberto ao fundo
-        ui.abrirModalEspecifico(
-          elements.modalCadastrarPatrimonioSubcategoria,
-          id,
-          "patrimonioForm",
-          {
-            preencherModal: patrimony.preencherModalEdicaoSubcategoria,
-          },
-        );
-      } else if (btn.classList.contains("btn-delete-pat-sub")) {
-        patrimony.prepararSoftDeleteSubcategoria(id, ui.abrirModalEspecifico);
-      }
-    }
-  });
 
   // --- INTERATIVIDADE DE GESTÃO DE CARTÕES (MODAL E HOME) ---
   const handlerInteracaoCartoes = async (e) => {

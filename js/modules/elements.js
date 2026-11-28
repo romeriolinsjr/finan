@@ -353,17 +353,6 @@ export const elements = {
   btnSalvarValorInicial: document.getElementById("btnSalvarValorInicial"),
   // PATRIMÔNIO
   btnMenuPatrimonio: document.getElementById("btnMenuPatrimonio"),
-  modalPatrimonio: document.getElementById("modalPatrimonio"),
-  listaPatrimonioHierarquicaUl: document.getElementById(
-    "listaPatrimonioHierarquica",
-  ),
-  valorPatrimonioLiquido: document.getElementById("valorPatrimonioLiquido"),
-  btnAbrirModalNovaCategoriaPatrimonio: document.getElementById(
-    "btnAbrirModalNovaCategoriaPatrimonio",
-  ),
-  btnAbrirModalNovaSubcategoriaPatrimonio: document.getElementById(
-    "btnAbrirModalNovaSubcategoriaPatrimonio",
-  ),
 
   // Modal Categoria (Pai)
   modalCadastrarPatrimonioCategoria: document.getElementById(
