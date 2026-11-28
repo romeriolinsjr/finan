@@ -1035,15 +1035,17 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
   }
-  elements.listaComprasFaturaCartaoUl.addEventListener("click", (e) => {
+  elements.listaComprasFaturaCartaoUl.addEventListener("click", async (e) => {
     if (e.target.closest(".btn-skip-parcela")) {
       const b = e.target.closest(".btn-skip-parcela");
-      trans.adiarParcelaEmSerie(
+      const adiou = await trans.adiarParcelaEmSerie(
         b.dataset.id,
         b.dataset.serieId,
         b.dataset.mesAnoReferencia,
         ui.fecharModalEspecifico,
       );
+      // Redesenha a Home com a memória já atualizada pelo adiamento
+      if (adiou) ui.renderizarTransacoesDoMes();
     } else {
       ui.handleTransactionListClick(e, {
         atualizarStatusPago: (id, s) =>

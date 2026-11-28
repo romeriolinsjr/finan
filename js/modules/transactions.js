@@ -1116,14 +1116,100 @@ export async function adiarParcelaEmSerie(
       .where("mesAnoReferencia", ">=", mesAnoInicio)
       .get();
     const batch = db.batch();
-    snap.docs.forEach((doc) => {
-      let d = parseDateString(doc.data().mesAnoReferencia);
-      d.setMonth(d.getMonth() + 1);
-      batch.update(doc.ref, { mesAnoReferencia: getMesAnoChave(d) });
+
+    // O gasto acompanha a parcela: cada uma passa ao orçamento de mesmo nome do novo mês
+    // Mapa de memória dos orçamentos por mês (state.orcamentos é mantido completo pela escuta do Firebase)
+    let mapaMensalOrcamentos = {};
+    state.orcamentos.forEach((o) => {
+      if (!o.mesAnoReferencia) return;
+      if (!mapaMensalOrcamentos[o.mesAnoReferencia])
+        mapaMensalOrcamentos[o.mesAnoReferencia] = [];
+      mapaMensalOrcamentos[o.mesAnoReferencia].push(o);
     });
+
+    const parcelasAdiadas = snap.docs.map((doc) => {
+      const tDoc = doc.data();
+      let d = parseDateString(tDoc.mesAnoReferencia);
+      d.setMonth(d.getMonth() + 1);
+      const orcamentoAtual = tDoc.orcamentoId
+        ? state.orcamentos.find((o) => o.id === tDoc.orcamentoId)
+        : null;
+      return {
+        doc,
+        novoMes: getMesAnoChave(d),
+        nomeOrcamento: orcamentoAtual ? orcamentoAtual.nome : null,
+      };
+    });
+
+    // Pavimentação Preventiva (como na edição de séries): o mês que recebe uma parcela ligada a orçamento
+    // e ainda não tem orçamentos recebe a cópia dos orçamentos do último mês anterior que os tenha
+    const mesesQuePrecisamDeOrcamento = [
+      ...new Set(
+        parcelasAdiadas.filter((p) => p.nomeOrcamento).map((p) => p.novoMes),
+      ),
+    ].sort();
+
+    for (const mesReq of mesesQuePrecisamDeOrcamento) {
+      if (
+        !mapaMensalOrcamentos[mesReq] ||
+        mapaMensalOrcamentos[mesReq].length === 0
+      ) {
+        const mesesDisponiveis = Object.keys(mapaMensalOrcamentos)
+          .filter((m) => m < mesReq && mapaMensalOrcamentos[m].length > 0)
+          .sort()
+          .reverse();
+        const mesBase = mesesDisponiveis[0];
+
+        if (mesBase) {
+          mapaMensalOrcamentos[mesReq] = [];
+          mapaMensalOrcamentos[mesBase].forEach((orcBase) => {
+            const newRef = db
+              .collection("users")
+              .doc(state.currentUser.uid)
+              .collection("orcamentos")
+              .doc();
+            const newData = { ...orcBase, mesAnoReferencia: mesReq };
+            delete newData.id;
+            batch.set(newRef, newData);
+            mapaMensalOrcamentos[mesReq].push({ ...newData, id: newRef.id });
+          });
+        }
+      }
+    }
+
+    const atualizacoesLocais = [];
+    parcelasAdiadas.forEach(({ doc, novoMes, nomeOrcamento }) => {
+      const updates = { mesAnoReferencia: novoMes };
+      if (nomeOrcamento) {
+        const alvo = (mapaMensalOrcamentos[novoMes] || []).find(
+          (o) => o.nome === nomeOrcamento,
+        );
+        // Sem orçamento de mesmo nome no novo mês, a parcela cai em "Outros Gastos"
+        updates.orcamentoId = alvo ? alvo.id : null;
+      }
+      batch.update(doc.ref, updates);
+      atualizacoesLocais.push({ doc, updates });
+    });
+
     await batch.commit();
+
+    // Atualização reativa imediata da memória local (como na edição de séries), para a tela refletir o adiamento sem F5
+    atualizacoesLocais.forEach(({ doc, updates }) => {
+      const indexLocal = state.transacoes.findIndex((t) => t.id === doc.id);
+      if (indexLocal !== -1) {
+        state.transacoes[indexLocal] = {
+          ...state.transacoes[indexLocal],
+          ...updates,
+        };
+      } else {
+        // Parcela de um mês ainda não carregado que pode ter vindo para um mês já carregado
+        state.transacoes.push({ ...doc.data(), ...updates, id: doc.id });
+      }
+    });
+
     await registrarUltimaAlteracao();
     callbackFecharModal(elements.modalDetalhesFaturaCartao);
+    return true;
   } catch (e) {
     console.error(e);
   }

@@ -809,7 +809,10 @@ export function renderizarTransacoesDoMes() {
               (t) =>
                 t.categoria === CONSTS.CATEGORIA_DESPESA.CARTAO_CREDITO &&
                 (!t.orcamentoId ||
-                  !state.orcamentos.map((o) => o.id).includes(t.orcamentoId)),
+                  !state.orcamentos
+                    .filter((o) => o.mesAnoReferencia === mesAnoReferenciaAtual)
+                    .map((o) => o.id)
+                    .includes(t.orcamentoId)),
             )
             .reduce((total, t) => total + t.valor, 0);
         if (orc.isFixedOrdinary)
