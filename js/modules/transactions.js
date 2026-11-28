@@ -1105,12 +1105,6 @@ export function abrirModalDespesaCartaoRapida(
   elements.cartaoDespesa.value = cartaoId;
   elements.cartaoDespesa.disabled = true;
 
-  // Injeta nota visual para o usuário
-  elements.cartaoDespesa.insertAdjacentHTML(
-    "afterend",
-    '<small class="form-note form-note-injected" style="color: #7f8c8d;">Cartão fixado pela fatura.</small>',
-  );
-
   // Atualiza quais blocos devem aparecer na cascata
   atualizarVisibilidadeFormulario();
 
