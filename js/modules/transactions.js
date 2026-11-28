@@ -256,7 +256,6 @@ export function resetModalNovaTransacao() {
     if (elements.operacaoPatrimonioSelect)
       elements.operacaoPatrimonioSelect.value = "";
     if (elements.nomeAmortizacaoInput) elements.nomeAmortizacaoInput.value = "";
-    if (elements.subTipoPatrimonio) elements.subTipoPatrimonio.value = "ativo";
     if (elements.frequenciaPatrimonio)
       elements.frequenciaPatrimonio.value = "unica";
     if (elements.tipoCadastroParcelaPatrimonio)
