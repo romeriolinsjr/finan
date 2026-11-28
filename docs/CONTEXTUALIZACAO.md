@@ -1,6 +1,6 @@
 **📑 CONTEXTUALIZAÇÃO DO PROJETO FINAN**
 
-*Versão de Alta Fidelidade — Consolidada em 26/11/2026*
+*Versão de Alta Fidelidade — Consolidada em 28/11/2026*
 
 Olá! Este é o **Finan**, um sistema de controle financeiro pessoal desenvolvido como um PWA (Progressive Web App). Esta janela de contexto foi aberta para dar continuidade ao desenvolvimento, garantindo que a IA compreenda a lógica de funcionamento, as tecnologias envolvidas e, principalmente, as Regras de Ouro de trabalho estabelecidas para este projeto. O seu diferencial não é apenas registrar gastos passados, mas sim planejar o futuro através de uma arquitetura baseada no **Ciclo Real de Caixa** do usuário — e, mais recentemente, apoiar a **construção de riqueza**, tratando o patrimônio não apenas como saldo, mas como estratégia de alocação.
 
@@ -36,11 +36,11 @@ O Finan ignora o calendário civil puro para focar no **Ciclo do Salário** (ex.
 
 - **Variável Soberana (🔄 corrigido em 13/9/2026):** a âncora temporal em memória é **state.currentDate**, um objeto *Date* declarado em *state.js*. O que a documentação chamava de "variável *mesAnoReferencia*" **não existe como variável de estado**: *mesAnoReferencia* é a **projeção textual** dessa âncora no formato "YYYY-MM", gerada sob demanda por *getMesAnoChave(state.currentDate)* e gravada como campo nos documentos do Firestore (*t.mesAnoReferencia*, *o.mesAnoReferencia*). Por serem a mesma informação em dois formatos, não há risco de divergirem.
 
-- **Os cinco ponteiros temporais do estado (🔄 27/9/2026):** além da âncora, o *state.js* mantém ponteiros próprios para os contextos que navegam de forma independente — **state.reportDate** (contexto e modal de Relatórios), **state.currentFaturaDate** (fatura do cartão, inicializado como *null*), **state.dividasTerceirosDate** (Despesas de terceiros) e **state.currentPatrimonioExtratoDate** (🆕 folheação do extrato do item no Patrimônio). A independência é **intencional**: folhear faturas, relatórios, terceiros ou o extrato de um ativo altera apenas o ponteiro daquele contexto e preserva o mês de onde o usuário partiu na Home. Não unificar esses ponteiros sem decisão expressa do usuário.
+- **Os cinco ponteiros temporais do estado (🔄 28/11/2026):** além da âncora, o *state.js* mantém ponteiros próprios para outros contextos — **state.reportDate** (Relatórios), **state.currentFaturaDate** (fatura do cartão, inicializado como *null*), **state.dividasTerceirosDate** (Despesas de terceiros) e **state.currentPatrimonioExtratoDate** (folheação do extrato do item no Patrimônio). **Faturas e extrato do Patrimônio navegam de forma independente**: folhear uma fatura ou o extrato de um ativo altera apenas o ponteiro daquele contexto e preserva o mês de onde o usuário partiu na Home. **Relatórios e Despesas de terceiros acompanham a Home**: *popularModalRelatorio* (*reports.js*) e *renderizarTransacoesDoMes* (*ui.js*) copiam *state.currentDate* para *state.reportDate* e *state.dividasTerceirosDate* a cada exibição, e o mês é trocado pela barra fixa do topo. Não unificar esses ponteiros sem decisão expressa do usuário. *Esta redação substitui a anterior: a navegação independente de Relatórios e Terceiros existia apenas nas setas dos modais legados, removidos no Lote 3 da auditoria.*
 
 - **Carimbo das novas transações:** o mês gravado vem de *state.currentDate*, salvo na adição rápida dentro de uma fatura (*state.isQuickAddMode* com *state.currentFaturaDate*), em que prevalece o mês da fatura aberta. Séries recorrentes e parceladas projetam os meses seguintes a partir de *state.currentDate*.
 
-- **Ponto de fragilidade conhecido (baixo risco):** no botão de download do PDF, o *main.js* verifica se o **modal** de relatórios está aberto para então igualar *state.currentDate* a *state.reportDate*. A verificação não cobre o **contexto** de Relatórios na Home — o que não gera erro hoje, porque nesse contexto a navegação de meses já altera *state.currentDate* pelo cabeçalho principal. Registrado para que uma futura alteração no fluxo de relatórios não transforme isso em bug silencioso.
+- **Ponto de fragilidade do PDF (🔄 resolvido em 28/11/2026):** o botão de download do PDF verificava se o antigo **modal** de relatórios estava aberto para igualar *state.currentDate* a *state.reportDate*. Com a remoção desse modal (Lote 3 da auditoria), o botão passou a existir só no contexto Relatórios da Home e chama *gerarExtratoMensalPDF* diretamente, que usa o mês da Home (*state.currentDate*). A verificação e a cópia e restauração da data saíram, e a fragilidade deixou de existir.
 
 **2. Orçamentos Temporais (Série Histórica e Planejamento)**
 
@@ -130,7 +130,7 @@ A interface concluiu a transição de um modelo baseado em **janelas sobrepostas
 
 - **Orquestrador:** a função *renderizarTransacoesDoMes*, em **ui.js**, liga e desliga os containers do *index.html* conforme o modo ativo.
 
-- **Funções polimórficas:** as funções de renderização (*renderizarTracker*, *renderizarListaOrcamentos*, *renderizarDividasDoMes* etc.) detectam se estão preenchendo o **modal** (fluxo legado/secundário, ainda existente) ou os **novos containers da Home**, e se comportam de acordo.
+- **Funções de renderização dos contextos (🔄 28/11/2026):** *renderizarTracker*, *popularModalRelatorio*, *renderizarListaPatrimonioHierarquica*, *renderizarListaCartoesCadastrados*, *renderizarListaOrcamentos* e *renderizarDividasDoMes* preenchem **apenas os containers da Home**. Cada uma começa verificando o contexto ativo (*state.modoVisualizacao*) e **para sem fazer nada** se a Home estiver em outro contexto (a de patrimônio depende de receber a árvore da Home como parâmetro). Isso é intencional: evita trabalho escondido, como as leituras ao Firebase que os Ciclos fazem para buscar transações. *Esta redação substitui a anterior, em que essas funções eram polimórficas e também preenchiam os modais legados, removidos no Lote 3 da auditoria; os nomes de algumas (como popularModalRelatorio) foram mantidos.*
 
 - **Navegação no celular:** no mobile, a sidebar oculta-se automaticamente ao selecionar um contexto, deixando visível apenas o menu hambúrguer.
 
@@ -188,7 +188,7 @@ O sistema gerencia o patrimônio em dois níveis: **Categorias** (Natureza) e **
 
 - **Soft Delete Temporal de contas (🆕 novembro/2026):** a antiga *excluirSubcategoria* apagava o documento da subcategoria no Firestore (*hard delete*), e a conta sumia retroativamente de todos os meses anteriores, deixando as transações órfãs e distorcendo o patrimônio acumulado, os relatórios e os PDFs históricos. O encerramento passou a ser temporal:
 
-  - **Modal de encerramento:** o botão ✖ de uma conta — tanto na árvore da Home (*listaPatrimonioHierarquicaHome*) quanto no modal (*listaPatrimonioHierarquicaUl*) — chama *prepararSoftDeleteSubcategoria* (**patrimony.js**) e abre o *\#modalConfirmarExclusaoPatrimonio*, padronizado com o modelo de exclusão de cartões, onde o usuário escolhe o mês de encerramento (*\#dataCorteExclusaoPatrimonio*, pré-preenchido com o mês ativo na Home).
+  - **Modal de encerramento:** o botão ✖ de uma conta — na árvore da Home (*listaPatrimonioHierarquicaHome*; a árvore do antigo modal de patrimônio saiu no Lote 3 da auditoria) — chama *prepararSoftDeleteSubcategoria* (**patrimony.js**) e abre o *\#modalConfirmarExclusaoPatrimonio*, padronizado com o modelo de exclusão de cartões, onde o usuário escolhe o mês de encerramento (*\#dataCorteExclusaoPatrimonio*, pré-preenchido com o mês ativo na Home).
 
   - **Gravação:** ao confirmar (*\#btnConfirmarSoftDeletePatrimonio*), *executarSoftDeleteSubcategoria* grava { deletado: true, mesAnoExclusao: "YYYY-MM" } e atualiza a memória local, **sem apagar o documento nem as suas transações**.
 
@@ -270,7 +270,7 @@ Uma ferramenta híbrida para gerenciar o limite do cartão ao longo da fatura.
 
 - **Parcelas que encerram no mês (🔄 ampliado às despesas ordinárias em 26/11/2026):** em *reports.js*, uma despesa parcelada é identificada como última parcela pelo critério *parcelaAtual === totalParcelas*. O resultado aparece em três lugares, **tanto para Cartão de Crédito quanto para Ordinárias**: no card "Parceladas" de cada categoria, uma linha verde logo abaixo do valor ("🏁 X compras encerram este mês" no cartão; "🏁 X despesas encerram este mês" nas ordinárias); no topo do modal de detalhamento, um banner verde consolidado informando quantas finalizam e o valor que será liberado no próximo ciclo; e, ao lado de cada item na última parcela, a tag verde "Finaliza este mês". **As receitas parceladas ficam deliberadamente de fora.** *Esta redação substitui a anterior, em que o aviso valia apenas para o cartão.*
 
-- **Sincronia temporal do drill-down:** o detalhamento usa o ponteiro próprio do relatório (*state.reportDate*), sincronizado com a Home a cada renderização e depois navegável de forma independente, de modo que o usuário veja os dados do mês consultado ainda que ele seja diferente do mês da Home. Sem essa sincronização inicial, o drill-down fica preso a um mês fixo — cuidado a preservar em qualquer alteração no fluxo de relatórios.
+- **Sincronia temporal do drill-down (🔄 28/11/2026):** o detalhamento usa o ponteiro próprio do relatório (*state.reportDate*), que *popularModalRelatorio* sincroniza com o mês da Home a cada renderização do contexto Relatórios. Sem essa sincronização, o drill-down fica preso a um mês fixo — cuidado a preservar em qualquer alteração no fluxo de relatórios. *Esta redação substitui a anterior, que previa também a navegação independente pelas setas do antigo modal de relatórios, removido no Lote 3 da auditoria.*
 
 - **Padronização das listas de detalhamento:** dentro dos modais, os itens aparecem sempre em ordem **decrescente de valor**, com *cursor: pointer* e efeito *hover* sinalizando a interatividade.
 
@@ -466,11 +466,11 @@ O módulo **reports.js** abriga a função soberana *obterDadosFinanceirosAgrupa
 
 - **Estabilidade horizontal (🆕 21/8/2026):** a regra *html { overflow-y: scroll; }* no *style.css* evita o pulo lateral do conteúdo quando a barra de rolagem aparece ou desaparece na troca entre menus curtos e longos.
 
-- **Handlers Unificados (🆕 20/8/2026):** em **main.js**, os ouvintes de eventos (edição, exclusão, transferências) foram unificados em constantes (ex.: *handlerInteracaoOrcamentos*) que escutam **tanto os containers do modal quanto os da Home**, garantindo interatividade total nos dois fluxos.
+- **Handlers Unificados (🔄 28/11/2026):** em **main.js**, os ouvintes de eventos (edição, exclusão, transferências) ficam em constantes (ex.: *handlerInteracaoOrcamentos*, *handlerInteracaoCartoes*, *handlerInteracaoTerceiros*, *handlerDrillDownRelatorios*, *handlerInteracaoTracker*) ligadas aos containers da Home. *Esta redação substitui a anterior, em que as mesmas constantes escutavam também os containers dos modais legados, removidos no Lote 3 da auditoria.*
 
 - **Atualização Instantânea (🆕 20/8/2026):** as funções de salvamento em **budgets.js** e **cards.js** disparam o refresh da lista na Home imediatamente após o sucesso no Firestore, eliminando a necessidade de F5 ou recarregamento manual.
 
-- **Soberania do ID no CSS (🆕 20/8/2026):** em **style.css**, as regras de estilo de orçamentos e cartões foram expandidas para alcançar também os novos IDs da Home (*\#listaOrcamentosHome*, *\#listaCartoesHome*), preservando o efeito visual de "baldes" coloridos.
+- **Soberania do ID no CSS (🔄 28/11/2026):** em **style.css**, as regras de estilo de orçamentos e cartões alcançam os IDs da Home (*\#listaOrcamentosHome*, *\#listaCartoesHome*), preservando o efeito visual de "baldes" coloridos. *Esta redação substitui a anterior: as regras eram compartilhadas com as listas dos modais legados (\#listaOrcamentos, \#listaCartoesCadastrados), que saíram no Lote 3 da auditoria.*
 
 - **Alerta de manutenção:** o **main.js** já passou por uma limpeza cirúrgica para remover ouvintes duplicados que provocavam a sobreposição indesejada de modais sobre a tela inicial. Ao acrescentar novos ouvintes, verificar se já não existe um handler unificado cobrindo aquele container.
 
@@ -488,7 +488,7 @@ O módulo **reports.js** abriga a função soberana *obterDadosFinanceirosAgrupa
 
   - **Mantidos de propósito (🔄 28/11/2026):** IDs em containers que nenhum código lê (etiquetas sem custo), seletores repetidos que se completam sem conflito e a sobrescrita intencional do placeholder do olho na sidebar (Lote 1); funções com *export* usadas só dentro do próprio arquivo (as *criarElemento…* de *ui.js*, *popularSelectCategoriasPai* e *renderizarResultadosBusca*) e as constantes *OPERACAO_PATRIMONIO* e *SUBTIPO_PATRIMONIO.AMORTIZACAO*, que o código não usa (escreve os valores diretamente), mas que servem de catálogo dos valores válidos (Lote 2).
 
-  - **Pendente (Lote 3, envolve JS):** os modais legados *\#modalWeeklyTracker*, *\#modalPatrimonio* e *\#modalRelatorios* parecem inalcançáveis, porque a sidebar só abre os contextos da Home; *\#modalGerenciarCartoes*, *\#modalOrcamentos* e *\#modalConsultarTerceiros* só são reabertos a partir de botões que ficam dentro deles mesmos. O JS ainda verifica em vários pontos se estão abertos (inclusive o ponto de fragilidade do PDF, item 1 da Lógica de Funcionamento), por isso a remoção exige rastrear as funções polimórficas antes.
+  - **Lote 3 (🆕 28/11/2026, concluído):** os 6 modais legados de visualização, substituídos pelos contextos da Home e inalcançáveis (a sidebar só abre os contextos; os caminhos "voltar ao modal" só começavam de botões dentro do próprio modal): *\#modalRelatorios*, *\#modalWeeklyTracker*, *\#modalPatrimonio*, *\#modalGerenciarCartoes*, *\#modalOrcamentos* e *\#modalConsultarTerceiros*. Saíram, junto com o HTML: os mapeamentos no *elements.js*; os ouvintes dos botões e das listas internas no *main.js* (vários ligados sem proteção *if*, por isso HTML e JS saíram juntos); as verificações "se o modal estiver aberto", inclusive nas escutas do Firebase; os caminhos de reabertura depois de salvar; as ramificações "relatorios", "gerenciarCartoes" e "orcamentos" de *abrirModalEspecifico* (*ui.js*); as regras de CSS exclusivas dos modais e a classe *.modal-large*. O marcador *returnTo* saiu dos cadastros de cartão, de orçamento (e da pergunta de escopo) e da Nova Transação, porque só servia para voltar a esses modais; o do cadastro de pessoas continua, em uso pelo *\#modalGerenciarPessoas*. Na edição de despesa de terceiro, *abrirModalEdicaoDivida* recebe uma instrução vazia no lugar de "fechar a consulta". Ficaram: *\#modalGerenciarPessoas* (aberto pelo botão da Home em Despesas de terceiros), os modais de cadastro e o extrato do patrimônio.
 
 **Arquivos Raiz**
 
@@ -518,11 +518,11 @@ O módulo **reports.js** abriga a função soberana *obterDadosFinanceirosAgrupa
 
 - **7. budgets.js:** gerencia orçamentos temporais, propagação futuro, exclusão por nome (Série), pergunta de escopo (mês ou série) antes da edição, o **Ajuste Rápido de Saldo (🎯)** com recálculo mês a mês em consulta única ao Firestore e o refresh imediato da lista na Home após o salvamento.
 
-- **8. weekly-tracker.js** (interface: "Ciclos dos cartões")**:** gerencia a lógica de metas, abas, linha do tempo segmentada, transbordo (Waterfall) e motor de recuperabilidade. A função *renderizarTracker* é polimórfica (modal ou contexto da Home).
+- **8. weekly-tracker.js** (interface: "Ciclos dos cartões")**:** gerencia a lógica de metas, abas, linha do tempo segmentada, transbordo (Waterfall) e motor de recuperabilidade. A função *renderizarTracker* renderiza só no contexto Ciclos dos cartões da Home.
 
 - **9. cards.js:** gestão de faturas, auditoria de compras, status de conferência (gravando *faturaPaga* nas transações do usuário e nas dívidas de terceiros do mesmo cartão e mês), **Soft Delete de cartões** (*prepararSoftDeleteCartao* e *executarSoftDeleteCartao*, campo *dataExclusao*, com exclusão permanente das compras do usuário a partir do mês de corte — rotina distinta da do patrimônio, ver item 5) e refresh imediato da lista na Home após o salvamento.
 
-- **10. third-party.js** (interface: "Despesas de terceiros"; coleção *dividasTerceiros*)**:** gestão das despesas reembolsáveis, pessoas, interface em acordeão, reembolsos em lote e exibição da categoria (Ordinária ou cartão) em cada despesa da lista (*renderizarDividasDoMes* também polimórfica).
+- **10. third-party.js** (interface: "Despesas de terceiros"; coleção *dividasTerceiros*)**:** gestão das despesas reembolsáveis, pessoas, interface em acordeão, reembolsos em lote e exibição da categoria (Ordinária ou cartão) em cada despesa da lista (*renderizarDividasDoMes* renderiza só no contexto da Home).
 
 - **11. auth.js:** fluxos de login, cadastro, verificação de e-mail e exibição de "Última Atualização".
 
