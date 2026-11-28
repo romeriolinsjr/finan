@@ -161,12 +161,6 @@ export function abrirModalEspecifico(
         elements.cartaoEditIdInput.value = idParaEditar;
         callbacks.preencherModalEdicaoCartao(idParaEditar);
       }
-    } else if (tipoModal === "gerenciarCartoes") {
-      if (callbacks.renderizarListaCartoesCadastrados)
-        callbacks.renderizarListaCartoesCadastrados();
-    } else if (tipoModal === "orcamentos") {
-      if (callbacks.renderizarListaOrcamentos)
-        callbacks.renderizarListaOrcamentos();
     } else if (tipoModal === "orcamentoCadastroEdicao") {
       state.isOrcamentoEditMode = !!idParaEditar;
       if (callbacks.resetFormOrcamento) callbacks.resetFormOrcamento();
@@ -177,10 +171,6 @@ export function abrirModalEspecifico(
         elements.orcamentoEditIdInput.value = idParaEditar;
         callbacks.preencherModalEdicaoOrcamento(idParaEditar);
       }
-    } else if (tipoModal === "relatorios") {
-      state.reportDate = new Date(state.currentDate);
-      if (callbacks.popularModalRelatorio)
-        callbacks.popularModalRelatorio(state.reportDate);
     } else if (tipoModal === "gerenciarPessoas") {
       if (callbacks.renderizarListaPessoas) callbacks.renderizarListaPessoas();
     }

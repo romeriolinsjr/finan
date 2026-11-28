@@ -360,19 +360,6 @@ document.addEventListener("DOMContentLoaded", () => {
           elements.searchInput.value,
           ui.renderizarTransacoesDoMes,
         );
-
-      // REATIVIDADE: Atualiza o modal de cartões se estiver aberto
-      if (elements.modalGerenciarCartoes.style.display === "flex") {
-        cards.renderizarListaCartoesCadastrados();
-      }
-
-      if (elements.modalConsultarTerceiros.style.display === "flex")
-        third.renderizarDividasDoMes();
-
-      // REATIVIDADE PATRIMÔNIO
-      if (elements.modalPatrimonio.style.display === "flex") {
-        patrimony.renderizarListaPatrimonioHierarquica();
-      }
     };
 
     // 1. ESCUTA DO DOCUMENTO DO USUÁRIO (Restaura e mantém Data da Última Alteração)
@@ -503,11 +490,8 @@ document.addEventListener("DOMContentLoaded", () => {
     state.activeUnsubscribers.push(
       userRef.collection("ciclos_tracker").onSnapshot((s) => {
         state.ciclosTracker = s.docs.map((d) => ({ ...d.data(), id: d.id }));
-        // REATIVIDADE: Atualiza se o modal estiver aberto OU se estivermos no contexto da Home
-        if (
-          elements.modalWeeklyTracker.style.display === "flex" ||
-          state.modoVisualizacao === "weekly-tracker"
-        ) {
+        // REATIVIDADE: Atualiza se estivermos no contexto da Home
+        if (state.modoVisualizacao === "weekly-tracker") {
           tracker.renderizarTracker();
         }
       }),
@@ -516,11 +500,8 @@ document.addEventListener("DOMContentLoaded", () => {
     state.activeUnsubscribers.push(
       userRef.collection("votos_tracker").onSnapshot((s) => {
         state.votosTracker = s.docs.map((d) => ({ ...d.data(), id: d.id }));
-        // REATIVIDADE: Atualiza se o modal estiver aberto OU se estivermos no contexto da Home
-        if (
-          elements.modalWeeklyTracker.style.display === "flex" ||
-          state.modoVisualizacao === "weekly-tracker"
-        ) {
+        // REATIVIDADE: Atualiza se estivermos no contexto da Home
+        if (state.modoVisualizacao === "weekly-tracker") {
           tracker.renderizarTracker();
         }
       }),
@@ -714,16 +695,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (await third.adicionarNovaDividaTerceiro(d)) {
         alert("Dívida cadastrada com sucesso!");
 
-        const returnTo = elements.modalNovaTransacao.dataset.returnTo;
-        elements.modalNovaTransacao.dataset.returnTo = "";
-
         ui.fecharModalEspecifico(elements.modalNovaTransacao);
-
-        // PADRONIZAÇÃO: Se veio da consulta, reabre a consulta atualizada
-        if (returnTo === "modalConsultarTerceiros") {
-          third.renderizarDividasDoMes();
-          ui.abrirModalEspecifico(elements.modalConsultarTerceiros);
-        }
       }
       return;
     }
@@ -780,18 +752,8 @@ document.addEventListener("DOMContentLoaded", () => {
         cards.popularModalDetalhesFatura(cId, mAno);
       }
 
-      // REATIVIDADE: Se o gerenciador de cartões estiver aberto ao fundo, atualiza os totais
-      if (elements.modalGerenciarCartoes.style.display === "flex") {
-        cards.renderizarListaCartoesCadastrados();
-      }
-
       // Força a atualização da lista na tela inicial e do resumo financeiro
       ui.renderizarTransacoesDoMes();
-
-      // REATIVIDADE WEEKLY TRACKER: Atualiza o tracker se estiver aberto
-      if (elements.modalWeeklyTracker.style.display === "flex") {
-        tracker.renderizarTracker();
-      }
     }
   });
 
@@ -886,23 +848,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // (Gatilho de modal removido: migrado para navegação de contexto)
-  elements.btnAbrirModalCadastroCartao.addEventListener("click", () => {
-    ui.fecharModalEspecifico(elements.modalGerenciarCartoes);
-    elements.modalCadastrarCartao.dataset.returnTo = "modalGerenciarCartoes";
-    ui.abrirModalEspecifico(
-      elements.modalCadastrarCartao,
-      null,
-      "cartaoCadastroEdicao",
-      {
-        resetModalCartao: () => {
-          elements.nomeCartaoInputModal.value = "";
-          elements.diaVencimentoFaturaInputModal.value = "";
-          elements.modalCartaoTitulo.textContent = "Cadastrar Novo Cartão";
-        },
-      },
-    );
-  });
   elements.btnSalvarCartaoModalBtn.addEventListener("click", async () => {
     const n = elements.nomeCartaoInputModal.value.trim();
     const d = parseInt(elements.diaVencimentoFaturaInputModal.value);
@@ -943,9 +888,6 @@ document.addEventListener("DOMContentLoaded", () => {
         state.cartoes.push({ id: cartaoId, ...dadosCartao });
       }
 
-      const returnTo = elements.modalCadastrarCartao.dataset.returnTo;
-      elements.modalCadastrarCartao.dataset.returnTo = "";
-
       ui.fecharModalEspecifico(elements.modalCadastrarCartao);
 
       // Re-renderiza os seletores e listas de cartões em tempo real
@@ -956,24 +898,8 @@ document.addEventListener("DOMContentLoaded", () => {
         elements.cartaoDespesa.value = cartaoId;
       }
 
-      // Se deve retornar ao gerenciador, reabre ele (Fluxo de Modal)
-      if (returnTo === "modalGerenciarCartoes") {
-        ui.abrirModalEspecifico(
-          elements.modalGerenciarCartoes,
-          null,
-          "gerenciarCartoes",
-          {
-            renderizarListaCartoesCadastrados:
-              cards.renderizarListaCartoesCadastrados,
-          },
-        );
-      }
-
-      // REATIVIDADE: Força o refresh da lista se o modal estiver aberto OU se estivermos no contexto da Home
-      if (
-        elements.modalGerenciarCartoes.style.display === "flex" ||
-        state.modoVisualizacao === "cartoes"
-      ) {
+      // REATIVIDADE: Força o refresh da lista se estivermos no contexto da Home
+      if (state.modoVisualizacao === "cartoes") {
         cards.renderizarListaCartoesCadastrados();
       }
     } catch (error) {
@@ -994,41 +920,11 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  elements.btnAbrirModalNovaCategoriaPatrimonio.addEventListener(
-    "click",
-    () => {
-      // PADRONIZAÇÃO: O modal pai (Patrimônio) permanece aberto ao fundo
-      ui.abrirModalEspecifico(
-        elements.modalCadastrarPatrimonioCategoria,
-        null,
-        "patrimonioForm",
-        {
-          resetForm: patrimony.resetFormCategoria,
-        },
-      );
-    },
-  );
-
   elements.btnSalvarPatrimonioCategoria.addEventListener("click", async () => {
     await patrimony.salvarCategoria();
     // Fecha apenas o formulário. O modal pai já está ao fundo e será atualizado pelo snapshot
     ui.fecharModalEspecifico(elements.modalCadastrarPatrimonioCategoria);
   });
-
-  elements.btnAbrirModalNovaSubcategoriaPatrimonio.addEventListener(
-    "click",
-    () => {
-      // PADRONIZAÇÃO: O modal pai (Patrimônio) permanece aberto ao fundo
-      ui.abrirModalEspecifico(
-        elements.modalCadastrarPatrimonioSubcategoria,
-        null,
-        "patrimonioForm",
-        {
-          resetForm: patrimony.resetFormSubcategoria,
-        },
-      );
-    },
-  );
 
   elements.btnSalvarPatrimonioSubcategoria.addEventListener(
     "click",
@@ -1039,55 +935,7 @@ document.addEventListener("DOMContentLoaded", () => {
     },
   );
 
-  // GATILHOS DE EDIÇÃO E EXCLUSÃO NA LISTA DE PATRIMÔNIO
-  elements.listaPatrimonioHierarquicaUl.addEventListener("click", async (e) => {
-    const btn = e.target.closest("button");
-    const infoArea = e.target.closest(".patrimonio-info");
-
-    // A. Clique na área do nome/saldo (patrimonio-info) abre o histórico detalhado
-    if (infoArea && !btn) {
-      const id = infoArea.dataset.id;
-      // Chama a função que agora usa o tipo 'patrimonioHistorico'
-      patrimony.abrirHistoricoPatrimonio(id, ui.abrirModalEspecifico);
-      return;
-    }
-
-    // B. Clique nos botões de ação (✎ ou ✖)
-    if (btn) {
-      const id = btn.dataset.id;
-
-      if (btn.classList.contains("btn-move-pat-cat")) {
-        const { id, dir } = btn.dataset;
-        patrimony.moverCategoriaPatrimonio(id, dir);
-      } else if (btn.classList.contains("btn-edit-pat-cat")) {
-        // PADRONIZAÇÃO: Mantém o modal pai aberto ao fundo
-        ui.abrirModalEspecifico(
-          elements.modalCadastrarPatrimonioCategoria,
-          id,
-          "patrimonioForm",
-          {
-            preencherModal: patrimony.preencherModalEdicaoCategoria,
-          },
-        );
-      } else if (btn.classList.contains("btn-delete-pat-cat")) {
-        await patrimony.excluirCategoria(id);
-      } else if (btn.classList.contains("btn-edit-pat-sub")) {
-        // PADRONIZAÇÃO: Mantém o modal pai aberto ao fundo
-        ui.abrirModalEspecifico(
-          elements.modalCadastrarPatrimonioSubcategoria,
-          id,
-          "patrimonioForm",
-          {
-            preencherModal: patrimony.preencherModalEdicaoSubcategoria,
-          },
-        );
-      } else if (btn.classList.contains("btn-delete-pat-sub")) {
-        patrimony.prepararSoftDeleteSubcategoria(id, ui.abrirModalEspecifico);
-      }
-    }
-  });
-
-  // --- INTERATIVIDADE DE GESTÃO DE CARTÕES (MODAL E HOME) ---
+  // --- INTERATIVIDADE DE GESTÃO DE CARTÕES (HOME) ---
   const handlerInteracaoCartoes = async (e) => {
     const cartaoId =
       e.target.closest(".cartao-info")?.dataset.id ||
@@ -1096,8 +944,6 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!cartaoId) return;
 
     if (e.target.closest(".cartao-info")) {
-      if (state.modoVisualizacao !== "cartoes")
-        ui.fecharModalEspecifico(elements.modalGerenciarCartoes);
       cards.abrirModalDetalhesFatura(
         cartaoId,
         utils.getMesAnoChave(state.currentDate),
@@ -1113,11 +959,6 @@ document.addEventListener("DOMContentLoaded", () => {
         trans.carregarFormularioDespesaCartao,
       );
     } else if (e.target.closest(".btn-edit-cartao")) {
-      const returnTo =
-        state.modoVisualizacao === "cartoes" ? "" : "modalGerenciarCartoes";
-      if (returnTo === "modalGerenciarCartoes")
-        ui.fecharModalEspecifico(elements.modalGerenciarCartoes);
-      elements.modalCadastrarCartao.dataset.returnTo = returnTo;
       ui.abrirModalEspecifico(
         elements.modalCadastrarCartao,
         cartaoId,
@@ -1132,11 +973,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
-  if (elements.listaCartoesCadastradosUl)
-    elements.listaCartoesCadastradosUl.addEventListener(
-      "click",
-      handlerInteracaoCartoes,
-    );
   if (elements.listaCartoesHomeUl)
     elements.listaCartoesHomeUl.addEventListener(
       "click",
@@ -1289,7 +1125,6 @@ document.addEventListener("DOMContentLoaded", () => {
   // Botão Novo Cartão na Home
   if (elements.btnAbrirModalCadastroCartaoHome) {
     elements.btnAbrirModalCadastroCartaoHome.addEventListener("click", () => {
-      elements.modalCadastrarCartao.dataset.returnTo = "";
       ui.abrirModalEspecifico(
         elements.modalCadastrarCartao,
         null,
@@ -1304,20 +1139,6 @@ document.addEventListener("DOMContentLoaded", () => {
       );
     });
   }
-
-  // Novo: Abre o modal de cadastro/edição (Padronizado com Cartões)
-  elements.btnAbrirModalCadastroOrcamento.addEventListener("click", () => {
-    ui.fecharModalEspecifico(elements.modalOrcamentos);
-    elements.modalCadastrarOrcamento.dataset.returnTo = "modalOrcamentos";
-    ui.abrirModalEspecifico(
-      elements.modalCadastrarOrcamento,
-      null,
-      "orcamentoCadastroEdicao", // Nome para o seletor de reset no ui.js
-      {
-        resetFormOrcamento: budgets.resetFormOrcamento,
-      },
-    );
-  });
 
   // Salva o orçamento utilizando o escopo pré-selecionado (ou "novo" se for criação)
   elements.btnSalvarOrcamento.addEventListener("click", () => {
@@ -1374,19 +1195,9 @@ document.addEventListener("DOMContentLoaded", () => {
       // Re-sincroniza a memória com o banco
       await garantirDadosDoMes(mesAnoAtual);
 
-      const returnTo = elements.modalCadastrarOrcamento.dataset.returnTo;
-      elements.modalCadastrarOrcamento.dataset.returnTo = "";
-
       // Fecha os modais de formulário e confirmação
       ui.fecharModalEspecifico(elements.modalConfirmarEscopoOrcamento);
       ui.fecharModalEspecifico(elements.modalCadastrarOrcamento);
-
-      // Se deve retornar ao gerenciador, reabre ele com a lista atualizada
-      if (returnTo === "modalOrcamentos") {
-        ui.abrirModalEspecifico(elements.modalOrcamentos, null, "orcamentos", {
-          renderizarListaOrcamentos: budgets.renderizarListaOrcamentos,
-        });
-      }
 
       // Atualiza visualmente a tela inicial e o resumo
       ui.renderizarTransacoesDoMes();
@@ -1416,19 +1227,12 @@ document.addEventListener("DOMContentLoaded", () => {
   function prepararFormularioEdicaoOrcamento(tipoEdicao) {
     const id =
       elements.modalConfirmarEscopoOrcamento.dataset.orcamentoIdParaEditar;
-    const returnTo = elements.modalConfirmarEscopoOrcamento.dataset.returnTo;
 
     // Limpa a sinalização de fluxo e fecha o modal de pergunta
     elements.modalConfirmarEscopoOrcamento.dataset.fluxo = "";
     ui.fecharModalEspecifico(elements.modalConfirmarEscopoOrcamento);
 
-    // Se o usuário estava no gerenciador, fecha ele para não sobrepor o formulário
-    if (returnTo === "modalOrcamentos") {
-      ui.fecharModalEspecifico(elements.modalOrcamentos);
-    }
-
     // Armazena o tipo de edição escolhido para ser usado no clique final do "Salvar"
-    elements.modalCadastrarOrcamento.dataset.returnTo = returnTo;
     elements.modalCadastrarOrcamento.dataset.tipoEdicao = tipoEdicao;
 
     ui.abrirModalEspecifico(
@@ -1444,19 +1248,15 @@ document.addEventListener("DOMContentLoaded", () => {
   elements.btnOrcamentoCancelar.addEventListener("click", () =>
     ui.fecharModalEspecifico(elements.modalConfirmarEscopoOrcamento),
   );
-  // --- INTERATIVIDADE DE GESTÃO DE ORÇAMENTOS (MODAL E HOME) ---
+  // --- INTERATIVIDADE DE GESTÃO DE ORÇAMENTOS (HOME) ---
   const handlerInteracaoOrcamentos = (e) => {
     const button = e.target.closest("button");
     const id = button?.dataset.id;
     if (!id) return;
 
     if (button.classList.contains("btn-edit-orcamento")) {
-      const returnTo =
-        state.modoVisualizacao === "orcamentos" ? "" : "modalOrcamentos";
-
       // Armazena temporariamente os dados necessários para quando o escopo for escolhido
       elements.modalConfirmarEscopoOrcamento.dataset.orcamentoIdParaEditar = id;
-      elements.modalConfirmarEscopoOrcamento.dataset.returnTo = returnTo;
       elements.modalConfirmarEscopoOrcamento.dataset.fluxo = "inicio-edicao";
 
       const orcamento = state.orcamentos.find((o) => o.id === id);
@@ -1479,11 +1279,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
-  if (elements.listaOrcamentosUl)
-    elements.listaOrcamentosUl.addEventListener(
-      "click",
-      handlerInteracaoOrcamentos,
-    );
   if (elements.listaOrcamentosHomeUl)
     elements.listaOrcamentosHomeUl.addEventListener(
       "click",
@@ -1494,7 +1289,6 @@ document.addEventListener("DOMContentLoaded", () => {
     elements.btnAbrirModalCadastroOrcamentoHome.addEventListener(
       "click",
       () => {
-        elements.modalCadastrarOrcamento.dataset.returnTo = "";
         ui.abrirModalEspecifico(
           elements.modalCadastrarOrcamento,
           null,
@@ -1569,23 +1363,12 @@ document.addEventListener("DOMContentLoaded", () => {
     );
   }
 
-  if (elements.btnDownloadPDF || elements.btnDownloadPDFHome) {
+  if (elements.btnDownloadPDFHome) {
     const handlerDownload = () => {
-      const originalDate = new Date(state.currentDate);
-      // Se estiver no modal, sincroniza com a data do modal, senão usa a data da Home
-      if (elements.modalRelatorios.style.display === "flex") {
-        state.currentDate = new Date(state.reportDate);
-      }
-
-      exportMod.gerarExtratoMensalPDF().then(() => {
-        state.currentDate = originalDate;
-      });
+      exportMod.gerarExtratoMensalPDF();
     };
 
-    if (elements.btnDownloadPDF)
-      elements.btnDownloadPDF.addEventListener("click", handlerDownload);
-    if (elements.btnDownloadPDFHome)
-      elements.btnDownloadPDFHome.addEventListener("click", handlerDownload);
+    elements.btnDownloadPDFHome.addEventListener("click", handlerDownload);
   }
 
   if (elements.btnQuickAddOrdinary) {
@@ -1606,45 +1389,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Cadastro de Nova despesa a partir da Consulta
-  if (elements.btnAbrirCadastroTerceiros) {
-    elements.btnAbrirCadastroTerceiros.addEventListener("click", () => {
-      ui.fecharModalEspecifico(elements.modalConsultarTerceiros);
-      elements.modalNovaTransacao.dataset.returnTo = "modalConsultarTerceiros";
-      state.isEditMode = false;
-      state.editingTransactionId = null;
-      state.editingSerieId = null;
-      state.isModoTerceiros = true;
-
-      // Define o título específico para terceiros
-      if (elements.modalHeaderNovaTransacao) {
-        elements.modalHeaderNovaTransacao.textContent =
-          "Nova despesa de terceiro";
-      }
-
-      ui.abrirModalEspecifico(elements.modalNovaTransacao, null, "transacao", {
-        resetModalNovaTransacao: trans.resetModalNovaTransacao,
-        preencherModalParaEdicao: trans.preencherModalParaEdicao,
-      });
-    });
-  }
-
-  // Navegação de Meses nas Dívidas
-  elements.btnTerceirosAnterior.addEventListener("click", () => {
-    state.dividasTerceirosDate.setMonth(
-      state.dividasTerceirosDate.getMonth() - 1,
-    );
-    third.renderizarDividasDoMes();
-  });
-
-  elements.btnTerceirosProximo.addEventListener("click", () => {
-    state.dividasTerceirosDate.setMonth(
-      state.dividasTerceirosDate.getMonth() + 1,
-    );
-    third.renderizarDividasDoMes();
-  });
-
-  // --- INTERATIVIDADE DE DÍVIDAS DE TERCEIROS (MODAL E HOME) ---
+  // --- INTERATIVIDADE DE DÍVIDAS DE TERCEIROS (HOME) ---
   const handlerInteracaoTerceiros = (e) => {
     if (e.target.classList.contains("master-checkbox-pessoa")) {
       e.stopPropagation();
@@ -1675,10 +1420,8 @@ document.addEventListener("DOMContentLoaded", () => {
         );
     } else if (e.target.closest(".btn-edit-divida")) {
       const d = state.dividasTerceiros.find((x) => x.id === id);
-      const callbackFechar = () => {
-        ui.fecharModalEspecifico(elements.modalConsultarTerceiros);
-        // Se estiver na Home, não precisa fechar nada, o modo já é 'terceiros'
-      };
+      // Na Home não há consulta a fechar (o antigo modal de terceiros foi removido)
+      const callbackFechar = () => {};
       if (d && d.frequencia === "unica")
         third.abrirModalEdicaoDivida(
           id,
@@ -1696,11 +1439,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
-  if (elements.listaDividasTerceirosUl)
-    elements.listaDividasTerceirosUl.addEventListener(
-      "click",
-      handlerInteracaoTerceiros,
-    );
   if (elements.listaDividasTerceirosHomeUl)
     elements.listaDividasTerceirosHomeUl.addEventListener(
       "click",
@@ -1800,22 +1538,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  elements.btnRelatorioAnterior.addEventListener("click", async () => {
-    state.reportDate.setMonth(state.reportDate.getMonth() - 1);
-    const mesAno = utils.getMesAnoChave(state.reportDate);
-    // Garante os dados antes de gerar o relatório
-    await garantirDadosDoMes(mesAno);
-    reports.popularModalRelatorio(state.reportDate);
-  });
-
-  elements.btnRelatorioProximo.addEventListener("click", async () => {
-    state.reportDate.setMonth(state.reportDate.getMonth() + 1);
-    const mesAno = utils.getMesAnoChave(state.reportDate);
-    // Garante os dados antes de gerar o relatório
-    await garantirDadosDoMes(mesAno);
-    reports.popularModalRelatorio(state.reportDate);
-  });
-
   // --- INTERATIVIDADE DRILL-DOWN NOS RELATÓRIOS (MODAL E HOME) ---
   const handlerDrillDownRelatorios = (e) => {
     // 1. Drill-down de Categorias (Despesas e Patrimônio)
@@ -1847,33 +1569,11 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
-  if (elements.relatorioCorpo) {
-    elements.relatorioCorpo.addEventListener(
-      "click",
-      handlerDrillDownRelatorios,
-    );
-  }
   if (elements.relatorioCorpoHome) {
     elements.relatorioCorpoHome.addEventListener(
       "click",
       handlerDrillDownRelatorios,
     );
-  }
-
-  // --- NOVO: Gerenciamento de Pessoas (Ajustado para o novo local no rodapé) ---
-  const btnPessoas = document.getElementById("btnAbrirConsultaPessoas");
-  if (btnPessoas) {
-    btnPessoas.addEventListener("click", () => {
-      ui.fecharModalEspecifico(elements.modalConsultarTerceiros);
-      ui.abrirModalEspecifico(
-        elements.modalGerenciarPessoas,
-        null,
-        "gerenciarPessoas",
-        {
-          renderizarListaPessoas: third.renderizarListaPessoas,
-        },
-      );
-    });
   }
 
   elements.btnAbrirModalCadastroPessoaDirect.addEventListener("click", () => {
@@ -1927,7 +1627,7 @@ document.addEventListener("DOMContentLoaded", () => {
         third.abrirModalEdicaoDivida(
           itemId,
           "unica",
-          () => ui.fecharModalEspecifico(elements.modalConsultarTerceiros),
+          () => {}, // Sem consulta a fechar (o antigo modal de terceiros foi removido)
           ui.abrirModalEspecifico,
         );
       else {
@@ -2015,7 +1715,7 @@ document.addEventListener("DOMContentLoaded", () => {
         third.abrirModalEdicaoDivida(
           itemId,
           "serie",
-          () => ui.fecharModalEspecifico(elements.modalConsultarTerceiros),
+          () => {}, // Sem consulta a fechar (o antigo modal de terceiros foi removido)
           ui.abrirModalEspecifico,
         );
       } else {
@@ -2199,7 +1899,6 @@ document.addEventListener("DOMContentLoaded", () => {
   if (elements.cartaoDespesa) {
     elements.cartaoDespesa.addEventListener("change", (e) => {
       if (e.target.value === "novo_cartao") {
-        elements.modalCadastrarCartao.dataset.returnTo = "";
         ui.abrirModalEspecifico(
           elements.modalCadastrarCartao,
           null,
@@ -2291,12 +1990,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
-  if (elements.containerCiclosTracker) {
-    elements.containerCiclosTracker.addEventListener(
-      "click",
-      handlerInteracaoTracker,
-    );
-  }
   if (elements.trackerCorpoHome) {
     elements.trackerCorpoHome.addEventListener(
       "click",

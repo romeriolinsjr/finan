@@ -7,19 +7,15 @@ import {
 } from "./utils.js";
 
 /**
- * Renderiza o painel do Weekly Tracker no modal.
+ * Renderiza o painel dos Ciclos dos cartões no contexto da Home.
  */
 export async function renderizarTracker() {
-  const isHomeContext = state.modoVisualizacao === "weekly-tracker";
+  // Só renderiza no contexto Ciclos dos cartões da Home (o antigo modal foi removido)
+  if (state.modoVisualizacao !== "weekly-tracker") return;
 
-  // Define os alvos de injeção baseados no contexto ativo
-  const targetCiclos = isHomeContext
-    ? elements.trackerCorpoHome
-    : document.getElementById("containerCiclosTracker") ||
-      elements.containerCiclosTracker;
-  const targetTabs = isHomeContext
-    ? elements.trackerTabsContainerHome
-    : elements.trackerTabsContainer;
+  // Alvos de injeção na Home
+  const targetCiclos = elements.trackerCorpoHome;
+  const targetTabs = elements.trackerTabsContainerHome;
 
   if (!targetCiclos) return;
 

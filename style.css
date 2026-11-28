@@ -586,10 +586,6 @@ body.modal-aberto {
 }
 
 /* Estilo para modais maiores, como o de relatórios */
-.modal-content.modal-large {
-  max-width: 800px;
-}
-
 /* NOVO: Fixa o topo do modal de extrato de patrimônio (Fim do vaivém vertical nas setas) */
 #modalDetalhesPatrimonio .modal-content {
   margin: 50px auto auto auto !important;
@@ -804,22 +800,12 @@ body.modal-aberto {
   font-weight: 600;
 }
 
-#listaCartoesCadastrados,
-#listaOrcamentos {
-  list-style-type: none;
-  padding: 0;
-  max-height: 400px;
-  overflow-y: auto;
-}
-
 #listaOrcamentosHome,
 #listaCartoesHome {
   list-style-type: none;
   padding: 0;
   /* Sem limite de altura na Home para usar a rolagem principal */
 }
-#listaCartoesCadastrados li,
-#listaOrcamentos li,
 #listaOrcamentosHome li,
 #listaCartoesHome li {
   display: flex;
@@ -830,14 +816,12 @@ body.modal-aberto {
 }
 
 /* Destaque para Orçamentos Fixos (Gerenciamento) */
-#listaOrcamentos li.orcamento-item-ordinario,
 #listaOrcamentosHome li.orcamento-item-ordinario {
   background-color: #e1f5fe;
   border-left: 5px solid #3498db;
   margin-bottom: 2px;
 }
 
-#listaOrcamentos li.orcamento-item-outros,
 #listaOrcamentosHome li.orcamento-item-outros {
   background-color: #fff3e0;
   border-left: 5px solid #f39c12;
@@ -856,14 +840,6 @@ body.modal-aberto {
   margin-bottom: 15px; /* Mantém a separação visual também na tela inicial */
 }
 
-#listaOrcamentos li.orcamento-item-ordinario .orcamento-nome,
-#listaOrcamentos li.orcamento-item-outros .orcamento-nome {
-  font-weight: 600;
-}
-#listaCartoesCadastrados li:last-child,
-#listaOrcamentos li:last-child {
-  border-bottom: none;
-}
 .cartao-info,
 .orcamento-info {
   flex-grow: 1;
@@ -888,12 +864,6 @@ body.modal-aberto {
   color: #666;
   margin-left: 15px;
 }
-#listaCartoesCadastrados .transaction-actions,
-#listaOrcamentos .transaction-actions {
-  min-width: auto;
-  margin-left: 15px;
-}
-
 .modal-body-buttons {
   display: flex;
   justify-content: center;
@@ -940,7 +910,6 @@ body.modal-aberto {
   }
 }
 #modalAjustesFatura hr,
-#modalOrcamentos hr,
 #modalDetalhesOrcamento hr {
   border: none;
   border-top: 1px solid #e0e0e0;
@@ -1300,24 +1269,7 @@ body.modal-aberto {
   color: #333;
 }
 
-/* NOVO: Define uma altura fixa para o modal de consulta de dívidas */
-#modalConsultarTerceiros .modal-content {
-  height: 70vh; /* Define a altura como 70% da altura da tela */
-}
-
-/* NOVO: Alinha os itens do rodapé e estiliza o total */
-#modalConsultarTerceiros .modal-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
 /* ESTILOS PARA A LISTA DE DÍVIDAS DE TERCEIROS */
-#listaDividasTerceiros {
-  list-style-type: none;
-  padding: 0;
-}
-
 .divida-terceiro-item {
   padding: 15px;
   border-bottom: 1px solid #eee;
@@ -1650,11 +1602,6 @@ body.modal-aberto {
   to {
     transform: rotate(360deg);
   }
-}
-
-/* NOVO: Impede a rolagem elástica horizontal especificamente no corpo do modal de relatórios */
-#relatorioCorpo {
-  overflow-x: hidden;
 }
 
 /* ESTILOS PARA O RODAPÉ DA BARRA LATERAL (ZONA DE COR) */

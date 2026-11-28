@@ -8,7 +8,6 @@ export const elements = {
   monthPicker: document.getElementById("monthPicker"),
   btnQuickAddOrdinary: document.getElementById("btnQuickAddOrdinary"),
   btnGoToToday: document.getElementById("btnGoToToday"),
-  btnDownloadPDF: document.getElementById("btnDownloadPDF"),
   btnFecharTodosOrcamentos: document.getElementById("btnFecharTodosOrcamentos"),
   currentMonthDisplay: document.getElementById("currentMonthDisplay"),
   totalReceitasDisplay: document.getElementById("totalReceitas"),
@@ -22,19 +21,10 @@ export const elements = {
   modalDetalhesSerieTitulo: document.getElementById("modalDetalhesSerieTitulo"),
   listaDetalhesSerieUl: document.getElementById("listaDetalhesSerie"),
   btnDespesasTerceiros: document.getElementById("btnDespesasTerceiros"),
-  modalConsultarTerceiros: document.getElementById("modalConsultarTerceiros"),
-  btnAbrirCadastroTerceiros: document.getElementById(
-    "btnAbrirCadastroTerceiros",
-  ),
   btnAbrirConsultaTerceiros: document.getElementById(
     "btnAbrirConsultaTerceiros",
   ),
-  listaDividasTerceirosUl: document.getElementById("listaDividasTerceiros"),
   // ADICIONADO:
-  terceirosTitulo: document.getElementById("terceirosTitulo"),
-  resumoDividasTerceiros: document.getElementById("resumoDividasTerceiros"),
-  btnTerceirosAnterior: document.getElementById("btnTerceirosAnterior"),
-  btnTerceirosProximo: document.getElementById("btnTerceirosProximo"),
   modalEditarDivida: document.getElementById("modalEditarDivida"),
   modalEditarDividaTitulo: document.getElementById("modalEditarDividaTitulo"),
   dividaEditIdInput: document.getElementById("dividaEditId"),
@@ -135,11 +125,6 @@ export const elements = {
   qtdParcelasCartao: document.getElementById("qtdParcelasCartao"),
   parcelaAtualCartao: document.getElementById("parcelaAtualCartao"),
   btnGerenciarCartoes: document.getElementById("btnGerenciarCartoes"),
-  modalGerenciarCartoes: document.getElementById("modalGerenciarCartoes"),
-  btnAbrirModalCadastroCartao: document.getElementById(
-    "btnAbrirModalCadastroCartao",
-  ),
-  listaCartoesCadastradosUl: document.getElementById("listaCartoesCadastrados"),
   btnMenuOrcamentos: document.getElementById("btnMenuOrcamentos"),
   modalCadastrarCartao: document.getElementById("modalCadastrarCartao"),
   modalCartaoTitulo: document.getElementById("modalCartaoTitulo"),
@@ -161,10 +146,6 @@ export const elements = {
   btnAjustesFatura: document.getElementById("btnAjustesFatura"),
   btnFaturaAnterior: document.getElementById("btnFaturaAnterior"),
   btnFaturaProxima: document.getElementById("btnFaturaProxima"),
-  modalOrcamentos: document.getElementById("modalOrcamentos"),
-  btnAbrirModalCadastroOrcamento: document.getElementById(
-    "btnAbrirModalCadastroOrcamento",
-  ),
   modalCadastrarOrcamento: document.getElementById("modalCadastrarOrcamento"),
   modalFormOrcamentoTitulo: document.getElementById("modalFormOrcamentoTitulo"),
   orcamentoEditIdInput: document.getElementById("orcamentoEditId"),
@@ -172,7 +153,6 @@ export const elements = {
   valorOrcamentoInput: document.getElementById("valorOrcamento"),
   diaOrcamentoInput: document.getElementById("diaOrcamento"),
   btnSalvarOrcamento: document.getElementById("btnSalvarOrcamento"),
-  listaOrcamentosUl: document.getElementById("listaOrcamentos"),
   modalDetalhesOrcamento: document.getElementById("modalDetalhesOrcamento"),
   orcamentoDetalhesTitulo: document.getElementById("orcamentoDetalhesTitulo"),
   orcamentoDetalhesTotal: document.getElementById("orcamentoDetalhesTotal"),
@@ -218,11 +198,6 @@ export const elements = {
   btnAcaoSerieApenasEsta: document.getElementById("btnAcaoSerieApenasEsta"),
   btnAcaoSerieToda: document.getElementById("btnAcaoSerieToda"),
   btnRelatorios: document.getElementById("btnRelatorios"),
-  modalRelatorios: document.getElementById("modalRelatorios"),
-  relatorioTitulo: document.getElementById("relatorioTitulo"),
-  relatorioCorpo: document.getElementById("relatorioCorpo"),
-  btnRelatorioAnterior: document.getElementById("btnRelatorioAnterior"),
-  btnRelatorioProximo: document.getElementById("btnRelatorioProximo"),
   // CONTEXTO RELATÓRIOS HOME
   containerRelatorioHome: document.getElementById("containerRelatorioHome"),
   relatorioCorpoHome: document.getElementById("relatorioCorpoHome"),
@@ -284,7 +259,6 @@ export const elements = {
   btnResendVerification: document.getElementById("btnResendVerification"),
   btnSairAuth: document.getElementById("btnSairAuth"),
   // ... (mantenha os outros)
-  btnAbrirConsultaPessoas: document.getElementById("btnAbrirConsultaPessoas"),
   modalGerenciarPessoas: document.getElementById("modalGerenciarPessoas"),
   listaPessoasCadastradasUl: document.getElementById("listaPessoasCadastradas"),
   btnAbrirModalCadastroPessoaDirect: document.getElementById(
@@ -342,9 +316,6 @@ export const elements = {
   //        ELEMENTOS DO WEEKLY TRACKER
   // =========================================
   btnWeeklyTracker: document.getElementById("btnWeeklyTracker"),
-  modalWeeklyTracker: document.getElementById("modalWeeklyTracker"),
-  trackerTabsContainer: document.getElementById("trackerTabsContainer"),
-  containerCiclosTracker: document.getElementById("containerCiclosTracker"),
 
   // Modal de Configuração de Ciclo
   modalConfigCiclo: document.getElementById("modalConfigCiclo"),
@@ -362,17 +333,6 @@ export const elements = {
   btnSalvarValorInicial: document.getElementById("btnSalvarValorInicial"),
   // PATRIMÔNIO
   btnMenuPatrimonio: document.getElementById("btnMenuPatrimonio"),
-  modalPatrimonio: document.getElementById("modalPatrimonio"),
-  listaPatrimonioHierarquicaUl: document.getElementById(
-    "listaPatrimonioHierarquica",
-  ),
-  valorPatrimonioLiquido: document.getElementById("valorPatrimonioLiquido"),
-  btnAbrirModalNovaCategoriaPatrimonio: document.getElementById(
-    "btnAbrirModalNovaCategoriaPatrimonio",
-  ),
-  btnAbrirModalNovaSubcategoriaPatrimonio: document.getElementById(
-    "btnAbrirModalNovaSubcategoriaPatrimonio",
-  ),
 
   // Modal Categoria (Pai)
   modalCadastrarPatrimonioCategoria: document.getElementById(
