@@ -118,7 +118,10 @@ export async function gerarExtratoMensalPDF() {
         ? 100
         : 0;
 
-  const activeBudgetIds = state.orcamentos.map((o) => o.id);
+  // Mesmo critério do motor: só os orçamentos do mês contam como válidos (os demais vínculos são órfãos de "Outros Gastos")
+  const activeBudgetIds = state.orcamentos
+    .filter((o) => o.mesAnoReferencia === mesAno)
+    .map((o) => o.id);
   const dadosOrcamentosTabela = state.orcamentos
     .filter((o) => o.mesAnoReferencia === mesAno)
     .map((orc) => {
