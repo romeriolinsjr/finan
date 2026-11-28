@@ -1,5 +1,6 @@
 export const state = {
-  currentDate: new Date(),
+  // Nasce no dia 1 do mês atual: somar meses a partir dos dias 29, 30 ou 31 pularia meses (ex.: 31/01 + 1 mês = 03/03)
+  currentDate: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
   reportDate: new Date(),
   isDuringRegistration: false,
   transacoes: [],
