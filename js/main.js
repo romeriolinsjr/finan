@@ -1461,12 +1461,7 @@ document.addEventListener("DOMContentLoaded", () => {
       state.isEditMode = false;
       state.isModoTerceiros = true;
 
-      // Define o título específico para terceiros
-      if (elements.modalHeaderNovaTransacao) {
-        elements.modalHeaderNovaTransacao.textContent =
-          "Nova despesa de terceiro";
-      }
-
+      // O título "Nova despesa de terceiro" é definido por resetModalNovaTransacao (modo terceiros)
       trans.popularSeletoresFixos();
       ui.abrirModalEspecifico(elements.modalNovaTransacao, null, "transacao", {
         resetModalNovaTransacao: trans.resetModalNovaTransacao,

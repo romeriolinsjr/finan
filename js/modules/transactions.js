@@ -167,6 +167,13 @@ export function resetModalNovaTransacao() {
   try {
     state.isQuickAddMode = false;
 
+    // Restaura o título padrão do formulário (os fluxos especiais trocam o título depois deste reset)
+    if (elements.modalHeaderNovaTransacao) {
+      elements.modalHeaderNovaTransacao.textContent = state.isModoTerceiros
+        ? "Nova despesa de terceiro"
+        : "Nova transação";
+    }
+
     // Ajuste para pegar a data LOCAL correta (YYYY-MM-DD) sem o erro de fuso horário do toISOString
     const hoje = new Date();
     const dataLocal =
@@ -295,6 +302,14 @@ export function preencherModalParaEdicao(id) {
 
   // 1. Limpa o modal e restaura o estado inicial
   resetModalNovaTransacao();
+
+  // Título da edição
+  if (elements.modalHeaderNovaTransacao) {
+    elements.modalHeaderNovaTransacao.textContent =
+      transacao.tipo === "patrimonio"
+        ? "Editar operação patrimonial"
+        : "Editar transação";
+  }
 
   const nomeOriginal = transacao.serieId
     ? transacao.nome
