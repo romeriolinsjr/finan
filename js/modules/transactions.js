@@ -227,6 +227,8 @@ export function resetModalNovaTransacao() {
       elements.orcamentoVinculado.value = "";
       elements.orcamentoVinculado.disabled = false;
     }
+    // Pessoa (despesa de terceiro): zera antes de repopular, para o formulário novo não herdar a última escolha
+    if (elements.pessoaSelect) elements.pessoaSelect.value = "";
     if (elements.valorDespesaCartao) {
       elements.valorDespesaCartao.value = "";
     }
@@ -939,89 +941,6 @@ export async function adicionarNovasTransacoes(dados) {
   }
 }
 
-export async function adicionarNovaDividaTerceiro(dados) {
-  if (!state.currentUser) return false;
-
-  // Validação extra de segurança
-  if (
-    dados.frequencia === CONSTS.FREQUENCIA.PARCELADA &&
-    (!dados.totalParcelas || dados.totalParcelas < 1)
-  ) {
-    alert("Por favor, informe o número de parcelas.");
-    return false;
-  }
-
-  const serieId = db.collection("users").doc().id;
-  const mesAnoBase = getMesAnoChave(state.currentDate);
-  let lista = [];
-
-  const base = {
-    userId: state.currentUser.uid,
-    pessoaId: dados.pessoaId, // Corrigido para usar o dado validado
-    nomeTransacao: dados.nomeBase,
-    categoria: dados.categoria,
-    frequencia: dados.frequencia,
-    cartaoId: dados.cartaoId,
-    reembolsado: false,
-    serieId: dados.frequencia !== CONSTS.FREQUENCIA.UNICA ? serieId : null,
-  };
-
-  if (dados.frequencia === "parcelada") {
-    const valorParcela =
-      dados.tipoCadastroParcela === "valor_total"
-        ? parseFloat((dados.valor / dados.totalParcelas).toFixed(2))
-        : dados.valor;
-    for (let i = 0; i < dados.totalParcelas - dados.parcelaAtual + 1; i++) {
-      let mesRef = new Date(state.currentDate);
-      mesRef.setMonth(mesRef.getMonth() + i);
-      lista.push({
-        ...base,
-        valor: valorParcela,
-        parcelaAtual: dados.parcelaAtual + i,
-        totalParcelas: dados.totalParcelas,
-        mesAnoReferencia: getMesAnoChave(mesRef),
-      });
-    }
-  } else if (dados.frequencia === "recorrente") {
-    for (let i = 0; i < 60; i++) {
-      let mesRef = new Date(state.currentDate);
-      mesRef.setMonth(mesRef.getMonth() + i);
-      lista.push({
-        ...base,
-        valor: dados.valor,
-        mesAnoReferencia: getMesAnoChave(mesRef),
-      });
-    }
-  } else {
-    lista.push({
-      ...base,
-      valor: dados.valor,
-      parcelaAtual: 1,
-      totalParcelas: 1,
-      mesAnoReferencia: mesAnoBase,
-    });
-  }
-
-  const batch = db.batch();
-  const ref = db
-    .collection("users")
-    .doc(state.currentUser.uid)
-    .collection("dividasTerceiros");
-
-  const agora = Date.now();
-  lista.forEach((d, index) => {
-    const dadoComTimestamp = { ...d, criadoEm: agora + index };
-    batch.set(ref.doc(), dadoComTimestamp);
-  });
-  try {
-    await batch.commit();
-    await registrarUltimaAlteracao();
-    return true;
-  } catch (e) {
-    return false;
-  }
-}
-
 export function popularSeletoresFixos() {
   if (!elements.cartaoDespesa || !elements.orcamentoVinculado) return;
 
@@ -1081,6 +1000,9 @@ export function popularSeletoresFixos() {
 }
 
 export function atualizarSelectPessoas(idParaSelecionar = null) {
+  // BLINDAGEM CONTRA SNAPSHOTS: memoriza a pessoa escolhida antes de repopular o HTML
+  const pessoaSelecionada = elements.pessoaSelect.value || "";
+
   let h = '<option value="">-- Selecione a Pessoa --</option>';
   state.pessoas.forEach(
     (p) => (h += `<option value="${p.id}">${p.nome}</option>`),
@@ -1088,6 +1010,7 @@ export function atualizarSelectPessoas(idParaSelecionar = null) {
   h += '<option value="cadastrar_nova">Cadastrar nova...</option>';
   elements.pessoaSelect.innerHTML = h;
   if (idParaSelecionar) elements.pessoaSelect.value = idParaSelecionar;
+  else if (pessoaSelecionada) elements.pessoaSelect.value = pessoaSelecionada;
 }
 
 export function abrirModalDespesaCartaoRapida(
