@@ -51,6 +51,21 @@ body.modal-aberto {
   overflow-x: hidden; /* Evita balanço horizontal */
 }
 
+/* Sidebar presa na tela no computador: o fundo colorido ocupa sempre a altura inteira da janela,
+   mesmo com a página rolada (no celular ela continua sendo a gaveta fixa) */
+@media (min-width: 769px) {
+  .sidebar {
+    position: sticky;
+    top: 0;
+  }
+
+  /* Com um modal aberto, o body fica travado e deslocado para cima (Scroll Offset Pattern);
+     a variável, gravada por abrirModalEspecifico (ui.js), compensa esse deslocamento */
+  body.modal-aberto .sidebar {
+    top: var(--deslocamento-modal, 0px);
+  }
+}
+
 /* Deixa a barra de rolagem vertical mais fina para não empurrar o conteúdo */
 .sidebar::-webkit-scrollbar {
   width: 6px;
