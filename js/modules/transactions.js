@@ -657,19 +657,25 @@ export async function atualizarTransacaoExistente(dados) {
       }
 
       // D. Atualização das Transações
-      const dataAntigaStr = itemAncora.dataEntrada || itemAncora.dataVencimento;
-      const dataNovaStr = dados.dataEntrada || dados.dataVencimento;
+      // Inclui a data da operação, para que as séries de patrimônio também recebam a nova data
+      const dataAntigaStr =
+        itemAncora.dataEntrada ||
+        itemAncora.dataVencimento ||
+        itemAncora.dataOperacao;
+      const dataNovaStr =
+        dados.dataEntrada || dados.dataVencimento || dados.dataOperacao;
       let diffMeses = 0,
         novoDia = null,
         recalcularDatas = false;
 
-      if (dataNovaStr && dataAntigaStr) {
+      // Só recalcula as datas se a data foi de fato alterada: editar apenas nome, valor ou orçamento preserva a data de cada parcela
+      if (dataNovaStr && dataAntigaStr && dataNovaStr !== dataAntigaStr) {
         const dAntiga = new Date(dataAntigaStr + "T12:00:00");
         const dNova = new Date(dataNovaStr + "T12:00:00");
         diffMeses =
           (dNova.getFullYear() - dAntiga.getFullYear()) * 12 +
           (dNova.getMonth() - dAntiga.getMonth());
-        novoDia = dataNovaStr.split("-")[2];
+        novoDia = parseInt(dataNovaStr.split("-")[2], 10);
         recalcularDatas = true;
       }
 
@@ -697,13 +703,31 @@ export async function atualizarTransacaoExistente(dados) {
         };
 
         if (recalcularDatas) {
-          const dItemOrig = new Date(
-            (tDoc.dataEntrada || tDoc.dataVencimento) + "T12:00:00",
-          );
-          dItemOrig.setMonth(dItemOrig.getMonth() + diffMeses);
-          const novaData = `${dItemOrig.getFullYear()}-${(dItemOrig.getMonth() + 1).toString().padStart(2, "0")}-${novoDia}`;
-          updates[tDoc.tipo === "receita" ? "dataEntrada" : "dataVencimento"] =
-            novaData;
+          const campoData =
+            tDoc.tipo === "receita"
+              ? "dataEntrada"
+              : tDoc.tipo === "patrimonio"
+                ? "dataOperacao"
+                : "dataVencimento";
+          const dItemOrig = parseDateString(tDoc[campoData]);
+          // Parcela sem data gravada fica como está
+          if (dItemOrig) {
+            // Mês de destino contado sem transbordo; o novo dia fica limitado ao último dia daquele mês
+            const ano = dItemOrig.getFullYear();
+            const mesDestino = dItemOrig.getMonth() + diffMeses;
+            const ultimoDiaDoMes = new Date(ano, mesDestino + 1, 0).getDate();
+            const dNovaParcela = new Date(
+              ano,
+              mesDestino,
+              Math.min(novoDia, ultimoDiaDoMes),
+            );
+            updates[campoData] =
+              dNovaParcela.getFullYear() +
+              "-" +
+              String(dNovaParcela.getMonth() + 1).padStart(2, "0") +
+              "-" +
+              String(dNovaParcela.getDate()).padStart(2, "0");
+          }
         }
 
         batch.update(doc.ref, updates);
