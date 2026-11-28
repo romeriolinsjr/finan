@@ -1177,6 +1177,7 @@ export async function adiarParcelaEmSerie(
       }
     }
 
+    const atualizacoesLocais = [];
     parcelasAdiadas.forEach(({ doc, novoMes, nomeOrcamento }) => {
       const updates = { mesAnoReferencia: novoMes };
       if (nomeOrcamento) {
@@ -1187,11 +1188,28 @@ export async function adiarParcelaEmSerie(
         updates.orcamentoId = alvo ? alvo.id : null;
       }
       batch.update(doc.ref, updates);
+      atualizacoesLocais.push({ doc, updates });
     });
 
     await batch.commit();
+
+    // Atualização reativa imediata da memória local (como na edição de séries), para a tela refletir o adiamento sem F5
+    atualizacoesLocais.forEach(({ doc, updates }) => {
+      const indexLocal = state.transacoes.findIndex((t) => t.id === doc.id);
+      if (indexLocal !== -1) {
+        state.transacoes[indexLocal] = {
+          ...state.transacoes[indexLocal],
+          ...updates,
+        };
+      } else {
+        // Parcela de um mês ainda não carregado que pode ter vindo para um mês já carregado
+        state.transacoes.push({ ...doc.data(), ...updates, id: doc.id });
+      }
+    });
+
     await registrarUltimaAlteracao();
     callbackFecharModal(elements.modalDetalhesFaturaCartao);
+    return true;
   } catch (e) {
     console.error(e);
   }
