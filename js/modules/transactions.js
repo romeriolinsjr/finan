@@ -837,9 +837,29 @@ export async function adicionarNovasTransacoes(dados) {
     for (let i = 0; i < totalMeses; i++) {
       const dataBaseOriginal =
         dados.dataEntrada || dados.dataVencimento || dados.dataOperacao;
-      let dataRef = new Date(parseDateString(dataBaseOriginal));
-      dataRef.setMonth(dataRef.getMonth() + i);
-      let mesReferenciaObj = new Date(state.currentDate);
+      // Data civil da parcela: mantém o dia original, limitado ao último dia de cada mês (31/12 → 31/01 → 28/02 → 31/03)
+      const dataBase = parseDateString(dataBaseOriginal);
+      let dataParcelaStr = null;
+      if (dataBase) {
+        const ultimoDiaDoMes = new Date(
+          dataBase.getFullYear(),
+          dataBase.getMonth() + i + 1,
+          0,
+        ).getDate();
+        const dataRef = new Date(
+          dataBase.getFullYear(),
+          dataBase.getMonth() + i,
+          Math.min(dataBase.getDate(), ultimoDiaDoMes),
+        );
+        dataParcelaStr =
+          dataRef.getFullYear() +
+          "-" +
+          String(dataRef.getMonth() + 1).padStart(2, "0") +
+          "-" +
+          String(dataRef.getDate()).padStart(2, "0");
+      }
+      // Mês de referência: parte de mesAnoBase (mês da fatura aberta no ➕ da fatura, ou mês da Home), sempre no dia 1
+      let mesReferenciaObj = parseDateString(mesAnoBase);
       mesReferenciaObj.setMonth(mesReferenciaObj.getMonth() + i);
       const mesReferenciaChave = getMesAnoChave(mesReferenciaObj);
 
@@ -868,15 +888,9 @@ export async function adicionarNovasTransacoes(dados) {
         parcelaAtual:
           dados.frequencia === "parcelada" ? dados.parcelaAtual + i : null,
         mesAnoReferencia: mesReferenciaChave,
-        dataVencimento: dados.dataVencimento
-          ? dataRef.toISOString().split("T")[0]
-          : null,
-        dataEntrada: dados.dataEntrada
-          ? dataRef.toISOString().split("T")[0]
-          : null,
-        dataOperacao: dados.dataOperacao
-          ? dataRef.toISOString().split("T")[0]
-          : null,
+        dataVencimento: dados.dataVencimento ? dataParcelaStr : null,
+        dataEntrada: dados.dataEntrada ? dataParcelaStr : null,
+        dataOperacao: dados.dataOperacao ? dataParcelaStr : null,
         nome:
           dados.frequencia === "parcelada"
             ? `${dados.nomeBase} (${dados.parcelaAtual + i}/${dados.totalParcelas})`
@@ -886,13 +900,26 @@ export async function adicionarNovasTransacoes(dados) {
   } else {
     const statusInicialPago =
       state.isQuickAddMode && dados.categoria === "ordinaria" ? true : false;
-    transacoesParaAdicionar.push({
+    const transacaoUnica = {
       ...dados,
       nome: dados.nomeBase,
       paga: statusInicialPago,
       serieId: null,
       mesAnoReferencia: mesAnoBase,
-    });
+    };
+    // Compra única pelo ➕ de uma fatura de outro mês: a lista de orçamentos do formulário é a do mês da Home.
+    // Vincula ao orçamento de mesmo nome do mês da fatura (se não houver, a compra cai em "Outros Gastos").
+    if (
+      orcamentoOriginal &&
+      orcamentoOriginal.mesAnoReferencia !== mesAnoBase
+    ) {
+      const orcNoMes = state.orcamentos.find(
+        (o) =>
+          o.nome === nomeOrcamentoAlvo && o.mesAnoReferencia === mesAnoBase,
+      );
+      transacaoUnica.orcamentoId = orcNoMes ? orcNoMes.id : null;
+    }
+    transacoesParaAdicionar.push(transacaoUnica);
   }
 
   const batch = db.batch();
