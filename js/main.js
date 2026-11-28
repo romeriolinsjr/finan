@@ -503,11 +503,8 @@ document.addEventListener("DOMContentLoaded", () => {
     state.activeUnsubscribers.push(
       userRef.collection("ciclos_tracker").onSnapshot((s) => {
         state.ciclosTracker = s.docs.map((d) => ({ ...d.data(), id: d.id }));
-        // REATIVIDADE: Atualiza se o modal estiver aberto OU se estivermos no contexto da Home
-        if (
-          elements.modalWeeklyTracker.style.display === "flex" ||
-          state.modoVisualizacao === "weekly-tracker"
-        ) {
+        // REATIVIDADE: Atualiza se estivermos no contexto da Home
+        if (state.modoVisualizacao === "weekly-tracker") {
           tracker.renderizarTracker();
         }
       }),
@@ -516,11 +513,8 @@ document.addEventListener("DOMContentLoaded", () => {
     state.activeUnsubscribers.push(
       userRef.collection("votos_tracker").onSnapshot((s) => {
         state.votosTracker = s.docs.map((d) => ({ ...d.data(), id: d.id }));
-        // REATIVIDADE: Atualiza se o modal estiver aberto OU se estivermos no contexto da Home
-        if (
-          elements.modalWeeklyTracker.style.display === "flex" ||
-          state.modoVisualizacao === "weekly-tracker"
-        ) {
+        // REATIVIDADE: Atualiza se estivermos no contexto da Home
+        if (state.modoVisualizacao === "weekly-tracker") {
           tracker.renderizarTracker();
         }
       }),
@@ -787,11 +781,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
       // Força a atualização da lista na tela inicial e do resumo financeiro
       ui.renderizarTransacoesDoMes();
-
-      // REATIVIDADE WEEKLY TRACKER: Atualiza o tracker se estiver aberto
-      if (elements.modalWeeklyTracker.style.display === "flex") {
-        tracker.renderizarTracker();
-      }
     }
   });
 
@@ -2258,12 +2247,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
-  if (elements.containerCiclosTracker) {
-    elements.containerCiclosTracker.addEventListener(
-      "click",
-      handlerInteracaoTracker,
-    );
-  }
   if (elements.trackerCorpoHome) {
     elements.trackerCorpoHome.addEventListener(
       "click",

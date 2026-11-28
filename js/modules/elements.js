@@ -336,9 +336,6 @@ export const elements = {
   //        ELEMENTOS DO WEEKLY TRACKER
   // =========================================
   btnWeeklyTracker: document.getElementById("btnWeeklyTracker"),
-  modalWeeklyTracker: document.getElementById("modalWeeklyTracker"),
-  trackerTabsContainer: document.getElementById("trackerTabsContainer"),
-  containerCiclosTracker: document.getElementById("containerCiclosTracker"),
 
   // Modal de Configuração de Ciclo
   modalConfigCiclo: document.getElementById("modalConfigCiclo"),
