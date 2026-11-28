@@ -161,9 +161,6 @@ export function abrirModalEspecifico(
         elements.cartaoEditIdInput.value = idParaEditar;
         callbacks.preencherModalEdicaoCartao(idParaEditar);
       }
-    } else if (tipoModal === "gerenciarCartoes") {
-      if (callbacks.renderizarListaCartoesCadastrados)
-        callbacks.renderizarListaCartoesCadastrados();
     } else if (tipoModal === "orcamentos") {
       if (callbacks.renderizarListaOrcamentos)
         callbacks.renderizarListaOrcamentos();

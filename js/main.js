@@ -361,11 +361,6 @@ document.addEventListener("DOMContentLoaded", () => {
           ui.renderizarTransacoesDoMes,
         );
 
-      // REATIVIDADE: Atualiza o modal de cartões se estiver aberto
-      if (elements.modalGerenciarCartoes.style.display === "flex") {
-        cards.renderizarListaCartoesCadastrados();
-      }
-
       if (elements.modalConsultarTerceiros.style.display === "flex")
         third.renderizarDividasDoMes();
     };
@@ -769,11 +764,6 @@ document.addEventListener("DOMContentLoaded", () => {
         cards.popularModalDetalhesFatura(cId, mAno);
       }
 
-      // REATIVIDADE: Se o gerenciador de cartões estiver aberto ao fundo, atualiza os totais
-      if (elements.modalGerenciarCartoes.style.display === "flex") {
-        cards.renderizarListaCartoesCadastrados();
-      }
-
       // Força a atualização da lista na tela inicial e do resumo financeiro
       ui.renderizarTransacoesDoMes();
     }
@@ -870,23 +860,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // (Gatilho de modal removido: migrado para navegação de contexto)
-  elements.btnAbrirModalCadastroCartao.addEventListener("click", () => {
-    ui.fecharModalEspecifico(elements.modalGerenciarCartoes);
-    elements.modalCadastrarCartao.dataset.returnTo = "modalGerenciarCartoes";
-    ui.abrirModalEspecifico(
-      elements.modalCadastrarCartao,
-      null,
-      "cartaoCadastroEdicao",
-      {
-        resetModalCartao: () => {
-          elements.nomeCartaoInputModal.value = "";
-          elements.diaVencimentoFaturaInputModal.value = "";
-          elements.modalCartaoTitulo.textContent = "Cadastrar Novo Cartão";
-        },
-      },
-    );
-  });
   elements.btnSalvarCartaoModalBtn.addEventListener("click", async () => {
     const n = elements.nomeCartaoInputModal.value.trim();
     const d = parseInt(elements.diaVencimentoFaturaInputModal.value);
@@ -927,9 +900,6 @@ document.addEventListener("DOMContentLoaded", () => {
         state.cartoes.push({ id: cartaoId, ...dadosCartao });
       }
 
-      const returnTo = elements.modalCadastrarCartao.dataset.returnTo;
-      elements.modalCadastrarCartao.dataset.returnTo = "";
-
       ui.fecharModalEspecifico(elements.modalCadastrarCartao);
 
       // Re-renderiza os seletores e listas de cartões em tempo real
@@ -940,24 +910,8 @@ document.addEventListener("DOMContentLoaded", () => {
         elements.cartaoDespesa.value = cartaoId;
       }
 
-      // Se deve retornar ao gerenciador, reabre ele (Fluxo de Modal)
-      if (returnTo === "modalGerenciarCartoes") {
-        ui.abrirModalEspecifico(
-          elements.modalGerenciarCartoes,
-          null,
-          "gerenciarCartoes",
-          {
-            renderizarListaCartoesCadastrados:
-              cards.renderizarListaCartoesCadastrados,
-          },
-        );
-      }
-
-      // REATIVIDADE: Força o refresh da lista se o modal estiver aberto OU se estivermos no contexto da Home
-      if (
-        elements.modalGerenciarCartoes.style.display === "flex" ||
-        state.modoVisualizacao === "cartoes"
-      ) {
+      // REATIVIDADE: Força o refresh da lista se estivermos no contexto da Home
+      if (state.modoVisualizacao === "cartoes") {
         cards.renderizarListaCartoesCadastrados();
       }
     } catch (error) {
@@ -993,7 +947,7 @@ document.addEventListener("DOMContentLoaded", () => {
     },
   );
 
-  // --- INTERATIVIDADE DE GESTÃO DE CARTÕES (MODAL E HOME) ---
+  // --- INTERATIVIDADE DE GESTÃO DE CARTÕES (HOME) ---
   const handlerInteracaoCartoes = async (e) => {
     const cartaoId =
       e.target.closest(".cartao-info")?.dataset.id ||
@@ -1002,8 +956,6 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!cartaoId) return;
 
     if (e.target.closest(".cartao-info")) {
-      if (state.modoVisualizacao !== "cartoes")
-        ui.fecharModalEspecifico(elements.modalGerenciarCartoes);
       cards.abrirModalDetalhesFatura(
         cartaoId,
         utils.getMesAnoChave(state.currentDate),
@@ -1019,11 +971,6 @@ document.addEventListener("DOMContentLoaded", () => {
         trans.carregarFormularioDespesaCartao,
       );
     } else if (e.target.closest(".btn-edit-cartao")) {
-      const returnTo =
-        state.modoVisualizacao === "cartoes" ? "" : "modalGerenciarCartoes";
-      if (returnTo === "modalGerenciarCartoes")
-        ui.fecharModalEspecifico(elements.modalGerenciarCartoes);
-      elements.modalCadastrarCartao.dataset.returnTo = returnTo;
       ui.abrirModalEspecifico(
         elements.modalCadastrarCartao,
         cartaoId,
@@ -1038,11 +985,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
-  if (elements.listaCartoesCadastradosUl)
-    elements.listaCartoesCadastradosUl.addEventListener(
-      "click",
-      handlerInteracaoCartoes,
-    );
   if (elements.listaCartoesHomeUl)
     elements.listaCartoesHomeUl.addEventListener(
       "click",
@@ -1195,7 +1137,6 @@ document.addEventListener("DOMContentLoaded", () => {
   // Botão Novo Cartão na Home
   if (elements.btnAbrirModalCadastroCartaoHome) {
     elements.btnAbrirModalCadastroCartaoHome.addEventListener("click", () => {
-      elements.modalCadastrarCartao.dataset.returnTo = "";
       ui.abrirModalEspecifico(
         elements.modalCadastrarCartao,
         null,
@@ -2072,7 +2013,6 @@ document.addEventListener("DOMContentLoaded", () => {
   if (elements.cartaoDespesa) {
     elements.cartaoDespesa.addEventListener("change", (e) => {
       if (e.target.value === "novo_cartao") {
-        elements.modalCadastrarCartao.dataset.returnTo = "";
         ui.abrirModalEspecifico(
           elements.modalCadastrarCartao,
           null,

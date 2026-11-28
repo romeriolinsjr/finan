@@ -804,7 +804,6 @@ body.modal-aberto {
   font-weight: 600;
 }
 
-#listaCartoesCadastrados,
 #listaOrcamentos {
   list-style-type: none;
   padding: 0;
@@ -818,7 +817,6 @@ body.modal-aberto {
   padding: 0;
   /* Sem limite de altura na Home para usar a rolagem principal */
 }
-#listaCartoesCadastrados li,
 #listaOrcamentos li,
 #listaOrcamentosHome li,
 #listaCartoesHome li {
@@ -860,7 +858,6 @@ body.modal-aberto {
 #listaOrcamentos li.orcamento-item-outros .orcamento-nome {
   font-weight: 600;
 }
-#listaCartoesCadastrados li:last-child,
 #listaOrcamentos li:last-child {
   border-bottom: none;
 }
@@ -888,7 +885,6 @@ body.modal-aberto {
   color: #666;
   margin-left: 15px;
 }
-#listaCartoesCadastrados .transaction-actions,
 #listaOrcamentos .transaction-actions {
   min-width: auto;
   margin-left: 15px;

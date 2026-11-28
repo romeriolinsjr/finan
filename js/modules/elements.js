@@ -134,11 +134,6 @@ export const elements = {
   qtdParcelasCartao: document.getElementById("qtdParcelasCartao"),
   parcelaAtualCartao: document.getElementById("parcelaAtualCartao"),
   btnGerenciarCartoes: document.getElementById("btnGerenciarCartoes"),
-  modalGerenciarCartoes: document.getElementById("modalGerenciarCartoes"),
-  btnAbrirModalCadastroCartao: document.getElementById(
-    "btnAbrirModalCadastroCartao",
-  ),
-  listaCartoesCadastradosUl: document.getElementById("listaCartoesCadastrados"),
   btnMenuOrcamentos: document.getElementById("btnMenuOrcamentos"),
   modalCadastrarCartao: document.getElementById("modalCadastrarCartao"),
   modalCartaoTitulo: document.getElementById("modalCartaoTitulo"),

@@ -197,10 +197,9 @@ export function popularModalDetalhesFatura(cartaoId, mesAnoFatura) {
 }
 
 export function renderizarListaCartoesCadastrados() {
-  const isHomeContext = state.modoVisualizacao === "cartoes";
-  const listaUl = isHomeContext
-    ? elements.listaCartoesHomeUl
-    : elements.listaCartoesCadastradosUl;
+  // Só renderiza no contexto Cartões de crédito da Home (o antigo modal de cartões foi removido)
+  if (state.modoVisualizacao !== "cartoes") return;
+  const listaUl = elements.listaCartoesHomeUl;
 
   if (!listaUl) return;
   listaUl.innerHTML = "";
