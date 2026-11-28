@@ -193,6 +193,7 @@ export async function atualizarStatusReembolso(dividaId, novoStatus) {
       .collection("dividasTerceiros")
       .doc(dividaId);
     await docRef.update({ reembolsado: novoStatus });
+    await registrarUltimaAlteracao();
     console.log(
       `Status de reembolso da dívida ${dividaId} atualizado para ${novoStatus}.`,
     );
@@ -227,6 +228,7 @@ export async function excluirDividaTerceiroUnica(dividaId) {
         .collection("dividasTerceiros")
         .doc(dividaId);
       await dividaRef.delete();
+      await registrarUltimaAlteracao();
       console.log(`Dívida ${dividaId} excluída com sucesso do Firestore.`);
     } catch (error) {
       console.error("Erro ao excluir dívida do Firestore:", error);
@@ -434,6 +436,7 @@ export async function atualizarDividaUnica(id, novoNome, novoValor) {
       .collection("dividasTerceiros")
       .doc(id);
     await docRef.update({ nomeTransacao: novoNome, valor: novoValor });
+    await registrarUltimaAlteracao();
     console.log("Dívida única atualizada com sucesso.");
   } catch (error) {
     console.error("Erro ao atualizar dívida única:", error);
@@ -462,6 +465,7 @@ export async function atualizarDividaSerie(id, serieId, novoNome, novoValor) {
       batch.update(doc.ref, { nomeTransacao: novoNome, valor: novoValor });
     });
     await batch.commit();
+    await registrarUltimaAlteracao();
     console.log(
       `${querySnapshot.docs.length} dívidas da série foram atualizadas.`,
     );
@@ -537,6 +541,7 @@ export async function excluirPessoa(pessoaId) {
         .collection("pessoas")
         .doc(pessoaId)
         .delete();
+      await registrarUltimaAlteracao();
       // O onSnapshot no main.js cuidará de atualizar a lista local state.pessoas
       alert("Pessoa removida com sucesso.");
     } catch (error) {
@@ -570,6 +575,7 @@ export async function atualizarReembolsoEmLote(pessoaId, novoStatus) {
     });
 
     await batch.commit();
+    await registrarUltimaAlteracao();
     // A reatividade (onSnapshot) no main.js cuidará de redesenhar a tela
     console.log(
       `Reembolso em lote para ${pessoaId} (Status: ${novoStatus}) concluído.`,
