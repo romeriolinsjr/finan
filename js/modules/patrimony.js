@@ -540,6 +540,10 @@ export function abrirHistoricoPatrimonio(id, callbackAbrir) {
         <strong style="font-size:1.25em; color:#2c3e50;">${formatCurrency(saldoAbertura)}</strong>`;
       elements.listaHistoricoPatrimonioUl.appendChild(liInicial);
 
+      // Data civil de hoje (local), para identificar operações agendadas e o Saldo Real
+      const hoje = new Date();
+      const dataHojeStr = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}-${String(hoje.getDate()).padStart(2, "0")}`;
+
       let saldoCorrente = saldoAbertura;
       let totalAportesMes = 0;
       let totalResgatesMes = 0;
@@ -603,9 +607,15 @@ export function abrirHistoricoPatrimonio(id, callbackAbrir) {
               ? `<button class="btn-delete-ajuste-pat" data-id="${t.id}" title="Excluir este ajuste" style="background:none; border:none; color:#e74c3c; cursor:pointer; font-size:1.1em; padding:5px; margin-left:10px;">✖</button>`
               : "";
 
+          // Operação com data depois de hoje: ainda não entrou no Saldo Real
+          const tagAgendada =
+            t.dataOperacao && t.dataOperacao > dataHojeStr
+              ? `<span style="font-size:0.85em; background:#ecf0f1; color:#7f8c8d; padding:1px 6px; border-radius:8px; margin-left:6px;">Agendada</span>`
+              : "";
+
           li.innerHTML = `
             <div style="display:flex; flex-direction:column; flex-grow: 1;">
-              <span style="font-size:0.8em; color:#7f8c8d;">${dataFmt} - ${op.toUpperCase()}</span>
+              <span style="font-size:0.8em; color:#7f8c8d;">${dataFmt} - ${op.toUpperCase()}${tagAgendada}</span>
               <small style="color:#95a5a6;">Saldo: ${formatCurrency(saldoCorrente)}</small>
             </div>
             <div style="display:flex; align-items:center; gap:5px;">
@@ -667,12 +677,25 @@ export function abrirHistoricoPatrimonio(id, callbackAbrir) {
       // 5. Saldo Final do Período (Card padronizado em 2 linhas, imune a quebras)
       const saldoFinalMes = obterSaldoItemAteMes(sub.id, mesAnoAtivo);
 
+      // Saldo Real (mesmo cálculo da árvore): só é exibido quando difere do fechamento, por haver operações agendadas
+      const saldoRealHoje = obterSaldoItemAteMes(
+        sub.id,
+        mesAnoAtivo,
+        dataHojeStr,
+        true,
+      );
+      const linhaSaldoReal =
+        Math.abs(saldoRealHoje - saldoFinalMes) >= 0.005
+          ? `<span style="font-size:0.8em; color:#bdc3c7; margin-top:2px;">Saldo real hoje: <strong style="color:#ffffff;">${formatCurrency(saldoRealHoje)}</strong></span>`
+          : "";
+
       const liFinal = document.createElement("li");
       liFinal.style.cssText =
         "display:flex; flex-direction:column; gap:3px; padding:12px 14px; margin-top:10px; background:#2c3e50; color:white; border-radius:6px; box-shadow: 0 2px 6px rgba(0,0,0,0.1);";
       liFinal.innerHTML = `
         <span style="font-size:0.75em; color:#bdc3c7; font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">FECHAMENTO DO MÊS</span>
-        <strong style="font-size:1.35em; color:#ffffff; font-weight:bold;">${formatCurrency(saldoFinalMes)}</strong>`;
+        <strong style="font-size:1.35em; color:#ffffff; font-weight:bold;">${formatCurrency(saldoFinalMes)}</strong>
+        ${linhaSaldoReal}`;
       elements.listaHistoricoPatrimonioUl.appendChild(liFinal);
     },
   };
