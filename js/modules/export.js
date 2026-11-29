@@ -4,6 +4,8 @@ import {
   formatCurrency,
   getMesAnoChave,
   calcularTotalAjustes,
+  corDoSaldo,
+  formatarPercentual,
 } from "./utils.js";
 import { obterDadosFinanceirosAgrupados } from "./reports.js";
 import { obterSaldoItemAteMes } from "./patrimony.js";
@@ -156,7 +158,6 @@ export async function gerarExtratoMensalPDF() {
 
   // 1. RESUMO GERAL
   // Transporte de saldo: linhas só quando existirem (o lado recebido abre a tabela; o enviado vem antes do Saldo Final).
-  // Como as linhas variam, as posições do Saldo Final e do Saldo Real são calculadas, e não fixas.
   const transporteRecebidoPdf = transacoes.find(
     (t) =>
       t.tipo === CONSTS.TIPO_TRANSACAO.TRANSPORTE && t.papel === "recebimento",
@@ -189,10 +190,19 @@ export async function gerarExtratoMensalPDF() {
       formatarEfeitoTransporte(-dados.transporteEnviado),
     ]);
   }
-  const indiceSaldoFinal = linhasResumo.length;
-  linhasResumo.push(["Saldo Final", formatCurrency(dados.saldoFinal)]);
-  const indiceSaldoReal = linhasResumo.length;
-  linhasResumo.push(["Saldo Real", formatCurrency(dados.saldoReal)]);
+  // Saldo Final e Saldo Real em três cores, com a cor declarada na própria célula
+  // (a cor aplicada depois do desenho da célula, em didDrawCell, era ignorada pela biblioteca)
+  const hexParaRgb = (hex) => [
+    parseInt(hex.slice(1, 3), 16),
+    parseInt(hex.slice(3, 5), 16),
+    parseInt(hex.slice(5, 7), 16),
+  ];
+  const celulaDeSaldo = (valor) => ({
+    content: formatCurrency(valor),
+    styles: { textColor: hexParaRgb(corDoSaldo(valor)) },
+  });
+  linhasResumo.push(["Saldo Final", celulaDeSaldo(dados.saldoFinal)]);
+  linhasResumo.push(["Saldo Real", celulaDeSaldo(dados.saldoReal)]);
 
   currentY = drawSectionHeader("Resumo Geral", currentY);
   doc.autoTable({
@@ -205,21 +215,6 @@ export async function gerarExtratoMensalPDF() {
       if (data.column.index === 0) {
         doc.setFillColor(...COLOR_GRAY);
         doc.rect(data.cell.x, data.cell.y + 1, 1.2, data.cell.height - 2, "F");
-      }
-      if (
-        (data.row.index === indiceSaldoFinal ||
-          data.row.index === indiceSaldoReal) &&
-        data.column.index === 1
-      ) {
-        const val =
-          data.row.index === indiceSaldoFinal
-            ? dados.saldoFinal
-            : dados.saldoReal;
-        doc.setTextColor(
-          val >= 0 ? 39 : 231,
-          val >= 0 ? 174 : 76,
-          val >= 0 ? 96 : 60,
-        );
       }
     },
   });
@@ -509,14 +504,14 @@ export async function gerarExtratoMensalPDF() {
           content: "ÍNDICE DE DESTINAÇÃO PARA AMORTIZAÇÃO",
           styles: { fontStyle: "bold" },
         },
-        `${indDestAmortizacao.toFixed(2)}%`,
+        formatarPercentual(indDestAmortizacao),
       ],
       [
         {
           content: "TAXA DE INVESTIMENTO LÍQUIDO",
           styles: { fontStyle: "bold" },
         },
-        `${dados.taxaInvestimento.toFixed(2)}%`,
+        formatarPercentual(dados.taxaInvestimento),
       ],
     ],
     theme: "plain",
@@ -595,7 +590,7 @@ export async function gerarExtratoMensalPDF() {
           styles: { fontStyle: "bold", fillColor: [240, 243, 246] },
         },
         {
-          content: `${crescimentoAtivos.toFixed(2)}%`,
+          content: formatarPercentual(crescimentoAtivos),
           styles: {
             fontStyle: "bold",
             halign: "right",
