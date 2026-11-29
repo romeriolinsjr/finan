@@ -2,6 +2,16 @@ import { CONSTS } from "./constants.js";
 import { state } from "./state.js";
 import { elements } from "./elements.js";
 import { formatCurrency, parseDateString } from "./utils.js";
+import { efeitoDoTransporteNoSaldo } from "./reports.js";
+
+// Transporte de saldo: também é encontrado pela expressão "transporte de saldo" (os nomes não contêm "transporte")
+function correspondeABusca(t, termoBusca) {
+  return (
+    t.nome.toLowerCase().includes(termoBusca) ||
+    (t.tipo === CONSTS.TIPO_TRANSACAO.TRANSPORTE &&
+      "transporte de saldo".includes(termoBusca))
+  );
+}
 
 export function executarBuscaGlobal(termo, callbackRenderPadrao) {
   const termoBusca = termo.trim().toLowerCase();
@@ -15,7 +25,7 @@ export function executarBuscaGlobal(termo, callbackRenderPadrao) {
   }
 
   const resultadosFiltrados = state.transacoes.filter((t) =>
-    t.nome.toLowerCase().includes(termoBusca),
+    correspondeABusca(t, termoBusca),
   );
 
   const resultadosAgrupados = [];
@@ -84,10 +94,17 @@ export function renderizarResultadosBusca(resultados, termoBusca) {
   resultados.forEach((item) => {
     const li = document.createElement("li");
     li.className = "search-result-item";
+    // Transporte de saldo: o sinal segue o efeito no Saldo do mês (sobra ou déficit, recebido ou enviado)
+    const efeitoTransporte =
+      item.tipo === CONSTS.TIPO_TRANSACAO.TRANSPORTE
+        ? efeitoDoTransporteNoSaldo(item)
+        : null;
     const valorFormatado =
-      item.tipo === "receita"
-        ? `+ ${formatCurrency(item.valor)}`
-        : `- ${formatCurrency(item.valor)}`;
+      efeitoTransporte !== null
+        ? `${efeitoTransporte >= 0 ? "+" : "-"} ${formatCurrency(Math.abs(efeitoTransporte))}`
+        : item.tipo === "receita"
+          ? `+ ${formatCurrency(item.valor)}`
+          : `- ${formatCurrency(item.valor)}`;
     const classeValor = item.tipo;
     let nomeExibicao = item.nome;
     let contexto = "";
@@ -155,7 +172,7 @@ export async function executarBuscaProfunda(termo, db, currentUser) {
 
     // Filtra localmente os resultados do banco pelo termo buscado
     const resultadosFiltrados = todasAsTransacoes.filter((t) =>
-      t.nome.toLowerCase().includes(termoBusca),
+      correspondeABusca(t, termoBusca),
     );
 
     const resultadosAgrupados = [];

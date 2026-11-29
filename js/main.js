@@ -16,6 +16,7 @@ import * as exportMod from "./modules/export.js";
 import * as tracker from "./modules/weekly-tracker.js";
 import * as patrimony from "./modules/patrimony.js";
 import * as backup from "./modules/backup.js";
+import * as transporte from "./modules/transporte.js";
 
 document.addEventListener("DOMContentLoaded", () => {
   console.log("Finan Modularizado - JS Carregado");
@@ -845,8 +846,51 @@ document.addEventListener("DOMContentLoaded", () => {
       // REINSERIDO: Callbacks essenciais para a edição funcionar
       resetModalNovaTransacao: trans.resetModalNovaTransacao,
       preencherModalParaEdicao: trans.preencherModalParaEdicao,
+      // TRANSPORTE DE SALDO: o formulário parte sempre do mês de origem, que é carregado antes
+      // (quando o ✎ é clicado no lado recebido, o mês de origem pode ainda não estar na memória)
+      abrirModalTransporteSaldo: async (transporteId) => {
+        const lado = state.transacoes.find(
+          (t) => t.transporteId === transporteId,
+        );
+        if (!lado) return;
+        await garantirDadosDoMes(lado.mesAnoOrigem);
+        transporte.abrirModalTransporteSaldo(
+          lado.mesAnoOrigem,
+          ui.abrirModalEspecifico,
+        );
+      },
+      excluirTransporteSaldo: async (transporteId) => {
+        if (await transporte.excluirTransporteSaldo(transporteId)) {
+          ui.renderizarTransacoesDoMes();
+        }
+      },
     });
   });
+
+  // --- TRANSPORTE DE SALDO: botão no Resumo Financeiro (o mês de origem é o mês exibido na Home) ---
+  if (elements.btnTransporteSaldo) {
+    elements.btnTransporteSaldo.addEventListener("click", () => {
+      transporte.abrirModalTransporteSaldo(
+        utils.getMesAnoChave(state.currentDate),
+        ui.abrirModalEspecifico,
+      );
+    });
+  }
+
+  if (elements.btnSalvarTransporteSaldo) {
+    elements.btnSalvarTransporteSaldo.addEventListener("click", async () => {
+      // Trava contra cliques múltiplos durante a gravação
+      elements.btnSalvarTransporteSaldo.disabled = true;
+      elements.btnSalvarTransporteSaldo.textContent = "Salvando...";
+      const salvou = await transporte.salvarTransporteSaldo();
+      elements.btnSalvarTransporteSaldo.disabled = false;
+      elements.btnSalvarTransporteSaldo.textContent = "Salvar";
+      if (salvou) {
+        ui.fecharModalEspecifico(elements.modalTransporteSaldo);
+        ui.renderizarTransacoesDoMes();
+      }
+    });
+  }
 
   elements.btnSalvarCartaoModalBtn.addEventListener("click", async () => {
     const n = elements.nomeCartaoInputModal.value.trim();

@@ -261,6 +261,28 @@ body.modal-aberto {
   font-weight: 600;
 }
 
+/* "Transporte de saldo": só o símbolo ⇄, com a dica no title, na linha de baixo do Saldo do mês,
+   alinhado à direita sob o valor (a margem direita de 5px acompanha o recuo interno de .summary-item).
+   O seletor ".sidebar .btn-transporte-saldo" é mais específico que ".sidebar button" (regra dos botões do menu),
+   para não herdar o fundo, a largura, as margens e o tamanho de letra do menu. */
+.sidebar .btn-transporte-saldo {
+  display: block;
+  width: auto;
+  margin: -4px 5px 0 auto;
+  padding: 0 0 0 8px;
+  background-color: transparent;
+  color: #a9bccf;
+  border: none;
+  border-radius: 4px;
+  font-size: 1em;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.sidebar .btn-transporte-saldo:hover {
+  background-color: transparent;
+  color: #ffffff;
+}
+
 .transactions-list h2 {
   color: #2c3e50;
   font-size: 1.3em;
@@ -376,6 +398,14 @@ body.modal-aberto {
 
 .transaction-item.patrimonio-amortizacao {
   border-left: 5px solid #008080; /* Barra Azul Petróleo / Teal para Amortização */
+}
+
+/* Transporte de saldo: barra e valor em azul acinzentado */
+.transaction-item.transporte {
+  border-left: 5px solid #34495e;
+}
+.transaction-item.transporte .transaction-value {
+  color: #34495e;
 }
 
 .transaction-item.receita .transaction-name {
@@ -1255,6 +1285,10 @@ body.modal-aberto {
 
 .search-result-item .result-value.despesa {
   color: #e74c3c;
+}
+
+.search-result-item .result-value.transporte {
+  color: #34495e;
 }
 
 /* ESTILOS PARA A LISTA DE DETALHES DA SÉRIE */

@@ -9,7 +9,33 @@ import {
   isOrcamentoFechado,
   arredondarCentavos,
 } from "./utils.js";
-import { obterDadosFinanceirosAgrupados } from "./reports.js";
+import {
+  obterDadosFinanceirosAgrupados,
+  efeitoDoTransporteNoSaldo,
+} from "./reports.js";
+
+/**
+ * Linha condicional do Transporte de saldo no Resumo Financeiro da sidebar.
+ * Rótulo curto (o mês é o exibido) e azul acinzentado claro (#a9bccf), legível no fundo escuro da sidebar.
+ */
+function atualizarLinhaTransporteSidebar(idLinha, rotulo, efeito, ancora) {
+  let linha = document.getElementById(idLinha);
+  if (!rotulo) {
+    if (linha) linha.style.display = "none";
+    return;
+  }
+  if (!linha) {
+    linha = document.createElement("div");
+    linha.id = idLinha;
+    linha.className = "summary-item";
+    linha.style.color = "#a9bccf";
+    linha.innerHTML = "<span></span> <span></span>";
+    ancora.insertAdjacentElement("beforebegin", linha);
+  }
+  linha.style.display = "flex";
+  linha.children[0].textContent = rotulo;
+  linha.children[1].textContent = `${efeito >= 0 ? "+ " : "- "}${formatCurrency(Math.abs(efeito))}`;
+}
 
 export function updateMonthDisplay(callbackRender) {
   if (!elements.monthPicker) return;
@@ -97,6 +123,39 @@ export function atualizarResumoFinanceiro() {
   } else if (containerAporte) {
     containerAporte.style.display = "none";
   }
+
+  // Linhas condicionais do Transporte de saldo: o recebido abre o resumo; o enviado vem logo antes do Saldo do mês
+  const transportesDoMes = state.transacoes.filter(
+    (t) =>
+      t.mesAnoReferencia === mesAnoAtual &&
+      t.tipo === CONSTS.TIPO_TRANSACAO.TRANSPORTE,
+  );
+  const transporteRecebidoDoMes = transportesDoMes.find(
+    (t) => t.papel === "recebimento",
+  );
+  const transporteEnviadoDoMes = transportesDoMes.find(
+    (t) => t.papel === "envio",
+  );
+  atualizarLinhaTransporteSidebar(
+    "linhaResumoTransporteRecebido",
+    transporteRecebidoDoMes
+      ? transporteRecebidoDoMes.sentido === "deficit"
+        ? "Déficit herdado:"
+        : "Saldo recebido:"
+      : null,
+    dados.transporteRecebido,
+    elements.totalReceitasDisplay.parentElement,
+  );
+  atualizarLinhaTransporteSidebar(
+    "linhaResumoTransporteEnviado",
+    transporteEnviadoDoMes
+      ? transporteEnviadoDoMes.sentido === "deficit"
+        ? "Déficit coberto:"
+        : "Saldo transportado:"
+      : null,
+    -dados.transporteEnviado,
+    elements.saldoMesDisplay.parentElement,
+  );
 
   elements.saldoMesDisplay.textContent = formatCurrency(dados.saldoFinal);
 
@@ -432,6 +491,44 @@ export function criarElementoFatura(item, actionsDiv) {
                 </div>`;
 }
 
+/**
+ * Linha do Transporte de saldo na Home: nome, etiqueta, valor com sinal (efeito no Saldo do mês) e data.
+ * Os botões têm classes próprias, para nunca abrirem o formulário comum de transação nem a pergunta de série.
+ */
+export function criarElementoTransporte(item, actionsDiv) {
+  const dataFormatada = item.dataTransporte
+    ? new Date(parseDateString(item.dataTransporte)).toLocaleDateString(
+        "pt-BR",
+        { day: "2-digit", month: "2-digit", year: "numeric" },
+      )
+    : "N/D";
+
+  const editButton = document.createElement("button");
+  editButton.className = "btn-edit-transporte";
+  editButton.innerHTML = "✎";
+  editButton.title = "Editar transporte de saldo";
+  editButton.dataset.transporteId = item.transporteId;
+  actionsDiv.appendChild(editButton);
+
+  const deleteButton = document.createElement("button");
+  deleteButton.className = "btn-delete-transporte";
+  deleteButton.innerHTML = "✖";
+  deleteButton.title = "Excluir transporte de saldo";
+  deleteButton.dataset.transporteId = item.transporteId;
+  actionsDiv.appendChild(deleteButton);
+
+  return `<div class="transaction-main-info">
+                    <div class="transaction-name-category">
+                        <span class="transaction-name">${item.nome}</span>
+                        <span class="transaction-category">(Transporte de saldo)</span>
+                    </div>
+                </div>
+                <div class="transaction-value-date">
+                    <span class="transaction-value">${item.efeitoNoSaldo >= 0 ? "+ " : "- "}${formatCurrency(Math.abs(item.efeitoNoSaldo))}</span>
+                    <span class="transaction-date">${dataFormatada}</span>
+                </div>`;
+}
+
 export function criarElementoOrcamento(item, actionsDiv) {
   const mesAnoAtual = getMesAnoChave(state.currentDate);
   const fechado = isOrcamentoFechado(item.orcamentoId, mesAnoAtual);
@@ -676,6 +773,19 @@ export function renderizarTransacoesDoMes() {
   let itensParaRenderizar = [];
 
   if (abaAtivaAtual === "gerais") {
+    // Transporte de saldo: o lado recebido abre o mês (primeira linha) e o lado enviado o fecha (última linha)
+    transacoesDoMesVisivel
+      .filter((t) => t.tipo === CONSTS.TIPO_TRANSACAO.TRANSPORTE)
+      .forEach((t) =>
+        itensParaRenderizar.push({
+          ...t,
+          tipoDisplay: CONSTS.TIPO_RENDERIZACAO.TRANSPORTE,
+          ordemMaster: t.papel === "recebimento" ? 0 : 4,
+          dataOrdenacao: parseDateString(t.dataTransporte),
+          efeitoNoSaldo: efeitoDoTransporteNoSaldo(t),
+        }),
+      );
+
     transacoesDoMesVisivel
       .filter((t) => t.tipo === CONSTS.TIPO_TRANSACAO.RECEITA)
       .forEach((r) =>
@@ -907,6 +1017,10 @@ export function renderizarTransacoesDoMes() {
         li.dataset.orcamentoId = item.id;
         detailsDiv.innerHTML = criarElementoOrcamento(item, actionsDiv);
         break;
+      case CONSTS.TIPO_RENDERIZACAO.TRANSPORTE:
+        li.classList.add("transporte");
+        detailsDiv.innerHTML = criarElementoTransporte(item, actionsDiv);
+        break;
     }
     li.appendChild(detailsDiv);
     li.appendChild(actionsDiv);
@@ -1046,6 +1160,18 @@ export async function handleTransactionListClick(event, callbacks = {}) {
     const cartaoId = button.dataset.cartaoId;
     const mesAno = button.dataset.mesAnoFatura;
     callbacks.abrirModalDetalhesFatura(cartaoId, mesAno);
+    return;
+  }
+
+  // Transporte de saldo: botões próprios, tratados antes do fluxo comum de transações
+  if (button.classList.contains("btn-edit-transporte")) {
+    if (callbacks.abrirModalTransporteSaldo)
+      await callbacks.abrirModalTransporteSaldo(button.dataset.transporteId);
+    return;
+  }
+  if (button.classList.contains("btn-delete-transporte")) {
+    if (callbacks.excluirTransporteSaldo)
+      await callbacks.excluirTransporteSaldo(button.dataset.transporteId);
     return;
   }
 

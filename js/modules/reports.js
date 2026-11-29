@@ -43,6 +43,17 @@ export function calcularGastoDoOrcamento(
   return arredondarCentavos(gasto);
 }
 
+/**
+ * TRANSPORTE DE SALDO — efeito de um lado do transporte no Saldo do mês a que ele pertence (regra única).
+ * Recebimento (mês de destino): sobra soma o valor; déficit subtrai.
+ * Envio (mês de origem): sobra subtrai o valor; déficit soma.
+ */
+export function efeitoDoTransporteNoSaldo(t) {
+  const valor = Number(t.valor) || 0;
+  const sinalDoSentido = t.sentido === "deficit" ? -1 : 1;
+  return t.papel === "envio" ? -sinalDoSentido * valor : sinalDoSentido * valor;
+}
+
 export function obterDadosFinanceirosAgrupados(date) {
   const mesAno = getMesAnoChave(date);
   const transacoesDoMes = state.transacoes.filter(
@@ -157,13 +168,30 @@ export function obterDadosFinanceirosAgrupados(date) {
 
   // 4. Saldos Finais (Fórmulas idênticas à UI.JS)
   const despesasTotaisLiquidas = somaDespesasProjetadas - totalAjustesDoMes;
+  // 5. Transporte de saldo (não é receita nem despesa): entra só no Saldo do mês e no Saldo Real
+  // transporteRecebido: + sobra recebida do mês anterior, − déficit herdado dele
+  // transporteEnviado: + sobra enviada ao mês seguinte, − déficit coberto por ele
+  const transportesDoMes = transacoesDoMes.filter(
+    (t) => t.tipo === CONSTS.TIPO_TRANSACAO.TRANSPORTE,
+  );
+  const transporteRecebido = transportesDoMes
+    .filter((t) => t.papel === "recebimento")
+    .reduce((s, t) => s + efeitoDoTransporteNoSaldo(t), 0);
+  const transporteEnviado = transportesDoMes
+    .filter((t) => t.papel === "envio")
+    .reduce((s, t) => s - efeitoDoTransporteNoSaldo(t), 0);
+
   const saldoFinal =
     totalReceitas +
-    totalResgates -
+    totalResgates +
+    transporteRecebido -
+    transporteEnviado -
     (despesasTotaisLiquidas + totalAportesGeral);
   const saldoReal =
     totalReceitas +
-    totalResgates -
+    totalResgates +
+    transporteRecebido -
+    transporteEnviado -
     (totalGastoRealCartao +
       totalGastoRealOrdinario -
       totalAjustesDoMes +
@@ -189,6 +217,8 @@ export function obterDadosFinanceirosAgrupados(date) {
     despesasTotaisLiquidas: arredondarCentavos(despesasTotaisLiquidas),
     saldoFinal: arredondarCentavos(saldoFinal),
     saldoReal: arredondarCentavos(saldoReal),
+    transporteRecebido: arredondarCentavos(transporteRecebido),
+    transporteEnviado: arredondarCentavos(transporteEnviado),
     gastoPorOrcamento,
     investimentoLiquido: arredondarCentavos(totalAportesGeral - totalResgates),
     taxaInvestimento:
@@ -244,14 +274,29 @@ export function popularModalRelatorio(date) {
     (t) => t.tipo === CONSTS.TIPO_TRANSACAO.DESPESA,
   );
 
+  // Transporte de saldo: linhas exibidas só quando existirem (o lado recebido abre o resumo; o enviado vem antes do Saldo Final)
+  const transporteRecebidoDoMes = transacoesDoMes.find(
+    (t) =>
+      t.tipo === CONSTS.TIPO_TRANSACAO.TRANSPORTE && t.papel === "recebimento",
+  );
+  const transporteEnviadoDoMes = transacoesDoMes.find(
+    (t) => t.tipo === CONSTS.TIPO_TRANSACAO.TRANSPORTE && t.papel === "envio",
+  );
+  const linhaTransporteRelatorio = (doc, efeito) =>
+    doc
+      ? `<div class="relatorio-item"><span>${doc.nome}</span><strong style="color: #34495e;">${efeito >= 0 ? "+ " : "- "}${formatCurrency(Math.abs(efeito))}</strong></div>`
+      : "";
+
   // --- RENDERIZAÇÃO: RESUMO GERAL ---
   document.getElementById("relatorio-secao-resumo").innerHTML =
     `<section class="relatorio-secao"><h3>Resumo Geral</h3><div class="relatorio-grid">
+    ${linhaTransporteRelatorio(transporteRecebidoDoMes, dados.transporteRecebido)}
     <div class="relatorio-item"><span>Receitas Totais</span><strong class="valor-receita">${formatCurrency(dados.totalReceitas)}</strong></div>
     <div class="relatorio-item"><span>Resgates</span><strong style="color: #9b59b6;">${formatCurrency(dados.totalResgates)}</strong></div>
     <div class="relatorio-item"><span>Despesas Totais</span><strong class="valor-despesa">${formatCurrency(dados.despesasTotaisLiquidas)}</strong></div>
     <div class="relatorio-item"><span>Aportes</span><strong style="color: #3498db;">${formatCurrency(dados.totalAportesGeral)}</strong></div>
     <div class="relatorio-item"><span>Amortizações</span><strong style="color: #008080;">${formatCurrency(dados.totalAmortizacoes)}</strong></div>
+    ${linhaTransporteRelatorio(transporteEnviadoDoMes, -dados.transporteEnviado)}
     <div class="relatorio-item"><span>Saldo Final</span><strong style="color:${dados.saldoFinal >= 0 ? "#27ae60" : "#e74c3c"}">${formatCurrency(dados.saldoFinal)}</strong></div>
     <div class="relatorio-item"><span>Saldo Real</span><strong style="color:${dados.saldoReal >= 0 ? "#27ae60" : "#e74c3c"}">${formatCurrency(dados.saldoReal)}</strong></div>
   </div></section>`;
