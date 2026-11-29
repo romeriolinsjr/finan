@@ -430,21 +430,25 @@ export async function executarSoftDeleteCartao(
       .where("mesAnoReferencia", ">=", dataCorte)
       .get();
 
-    const batch = db.batch();
+    // 2. Exclui as compras do usuário em partes de até 400 (limite de uma gravação em lote),
+    // ANTES de marcar o cartão: se uma parte falhar, o cartão continua ativo e a exclusão pode ser repetida
+    // (a nova busca encontra apenas as compras que restaram)
+    const docsParaExcluir = snapshot.docs;
+    for (let i = 0; i < docsParaExcluir.length; i += 400) {
+      const batchExclusao = db.batch();
+      docsParaExcluir
+        .slice(i, i + 400)
+        .forEach((doc) => batchExclusao.delete(doc.ref));
+      await batchExclusao.commit();
+    }
 
-    // 2. Marca o cartão como deletado
+    // 3. Só depois de excluídas todas as compras, marca o cartão como deletado
     const cartaoRef = userRef.collection("cartoes").doc(cartaoId);
-    batch.update(cartaoRef, {
+    await cartaoRef.update({
       deletado: true,
       dataExclusao: dataCorte,
     });
 
-    // 3. Adiciona a exclusão das transações do usuário ao lote
-    snapshot.docs.forEach((doc) => {
-      batch.delete(doc.ref);
-    });
-
-    await batch.commit();
     await registrarUltimaAlteracao();
 
     // 4. ATUALIZAÇÃO DA MEMÓRIA LOCAL
@@ -470,7 +474,9 @@ export async function executarSoftDeleteCartao(
     callbackResumo();
   } catch (error) {
     console.error("Erro ao executar soft delete:", error);
-    alert("Ocorreu um erro ao excluir o cartão.");
+    alert(
+      "Ocorreu um erro ao excluir o cartão. Parte das compras pode já ter sido excluída, mas o cartão continua ativo. Recarregue a página e repita a exclusão.",
+    );
   }
 }
 

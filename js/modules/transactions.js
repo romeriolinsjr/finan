@@ -626,6 +626,8 @@ export async function atualizarTransacaoExistente(dados) {
       ].sort();
 
       // C. Pavimentação Preventiva: Garante que cada mês da série tenha orçamentos inicializados
+      // Os orçamentos copiados são gravados à parte, antes das parcelas, em partes (limite de uma gravação em lote)
+      const escritasPavimentacao = [];
       for (const mesReq of mesesNaSerie) {
         if (
           !mapaMensalOrcamentos[mesReq] ||
@@ -649,11 +651,20 @@ export async function atualizarTransacaoExistente(dados) {
                 .doc();
               const newData = { ...orcBase, mesAnoReferencia: mesReq };
               delete newData.id;
-              batch.set(newRef, newData);
+              escritasPavimentacao.push({ ref: newRef, data: newData });
               mapaMensalOrcamentos[mesReq].push({ ...newData, id: newRef.id });
             });
           }
         }
+      }
+
+      // Grava os orçamentos copiados em partes de até 400; se falhar, nenhuma parcela é alterada
+      for (let i = 0; i < escritasPavimentacao.length; i += 400) {
+        const batchPavimentacao = db.batch();
+        escritasPavimentacao
+          .slice(i, i + 400)
+          .forEach(({ ref, data }) => batchPavimentacao.set(ref, data));
+        await batchPavimentacao.commit();
       }
 
       // D. Atualização das Transações
@@ -807,6 +818,8 @@ export async function atualizarTransacaoExistente(dados) {
     }
   } catch (error) {
     console.error("Erro no motor de atualização:", error);
+    // Avisa o usuário, em vez de deixar o formulário aberto sem resposta
+    alert("Ocorreu um erro ao salvar as alterações. Tente novamente.");
     return false;
   }
 }
@@ -1029,6 +1042,8 @@ export async function adicionarNovasTransacoes(dados) {
     return transacoesParaAdicionar.length;
   } catch (e) {
     console.error("Erro ao salvar:", e);
+    // Avisa o usuário, em vez de deixar o formulário aberto sem resposta
+    alert("Ocorreu um erro ao salvar. A transação não foi gravada; tente novamente.");
     return false;
   }
 }
