@@ -6,6 +6,8 @@ import {
   getMesAnoChave,
   isOrcamentoFechado,
   arredondarCentavos,
+  corDoSaldo,
+  formatarPercentual,
 } from "./utils.js";
 
 // --- MOTOR DE CÁLCULO CENTRALIZADO (O "CÉREBRO" DO FINAN) ---
@@ -297,8 +299,8 @@ export function popularModalRelatorio(date) {
     <div class="relatorio-item"><span>Aportes</span><strong style="color: #3498db;">${formatCurrency(dados.totalAportesGeral)}</strong></div>
     <div class="relatorio-item"><span>Amortizações</span><strong style="color: #008080;">${formatCurrency(dados.totalAmortizacoes)}</strong></div>
     ${linhaTransporteRelatorio(transporteEnviadoDoMes, -dados.transporteEnviado)}
-    <div class="relatorio-item"><span>Saldo Final</span><strong style="color:${dados.saldoFinal >= 0 ? "#27ae60" : "#e74c3c"}">${formatCurrency(dados.saldoFinal)}</strong></div>
-    <div class="relatorio-item"><span>Saldo Real</span><strong style="color:${dados.saldoReal >= 0 ? "#27ae60" : "#e74c3c"}">${formatCurrency(dados.saldoReal)}</strong></div>
+    <div class="relatorio-item"><span>Saldo Final</span><strong style="color:${corDoSaldo(dados.saldoFinal)}">${formatCurrency(dados.saldoFinal)}</strong></div>
+    <div class="relatorio-item"><span>Saldo Real</span><strong style="color:${corDoSaldo(dados.saldoReal)}">${formatCurrency(dados.saldoReal)}</strong></div>
   </div></section>`;
 
   // --- RENDERIZAÇÃO: ANÁLISE DE PATRIMÔNIO ---
@@ -327,7 +329,7 @@ export function popularModalRelatorio(date) {
             <span>Investimento Líquido</span> <strong>${formatCurrency(dados.investimentoLiquido)}</strong>
           </div>
           <div class="relatorio-item-analise" style="font-weight: bold; border-left-color: #f1c40f;">
-            <span>Taxa de Investimento Líquido</span> <strong>${dados.taxaInvestimento.toFixed(2)}%</strong>
+            <span>Taxa de Investimento Líquido</span> <strong>${formatarPercentual(dados.taxaInvestimento)}</strong>
           </div>
         </div>
       </div>
@@ -451,10 +453,7 @@ export function popularModalRelatorio(date) {
     return b.valor - a.valor;
   });
 
-  // Três cores nos saldos dos orçamentos: verde (positivo), vermelho (negativo) e azul (zero), como no Saldo do mês
-  const corDoSaldo = (valor) =>
-    valor > 0 ? "#27ae60" : valor < 0 ? "#e74c3c" : "#3498db";
-
+  // Três cores nos saldos dos orçamentos: corDoSaldo (utils.js), a mesma regra do Saldo do mês
   let totalPrevistoCartoes = 0;
   let totalGastoCartoes = 0;
 

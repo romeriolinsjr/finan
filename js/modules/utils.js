@@ -19,6 +19,21 @@ export function arredondarCentavos(valor) {
   return Math.round((Number(valor) || 0) * 100) / 100 + 0;
 }
 
+/**
+ * Três cores dos saldos: verde (positivo), vermelho (negativo) e azul (exatamente zero), como no Saldo do mês da sidebar.
+ */
+export function corDoSaldo(valor) {
+  return valor > 0 ? "#27ae60" : valor < 0 ? "#e74c3c" : "#3498db";
+}
+
+/**
+ * Percentual com duas casas e o símbolo %, sem "-0.00%": resíduos abaixo de meio centésimo são escritos como zero.
+ */
+export function formatarPercentual(valor) {
+  const arredondado = Math.round((Number(valor) || 0) * 100) / 100 + 0;
+  return `${arredondado.toFixed(2)}%`;
+}
+
 export function getMesAnoChave(date) {
   const year = date.getFullYear();
   const month = (date.getMonth() + 1).toString().padStart(2, "0");
