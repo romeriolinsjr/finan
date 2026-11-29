@@ -7,7 +7,12 @@ import {
   getMesAnoChave,
   isOrcamentoFechado,
   registrarUltimaAlteracao,
+  parseDateString,
 } from "./utils.js";
+import {
+  obterDadosFinanceirosAgrupados,
+  calcularGastoDoOrcamento,
+} from "./reports.js";
 
 export function renderizarListaOrcamentos() {
   // Só renderiza no contexto Orçamentos da Home (o antigo modal de orçamentos foi removido)
@@ -470,32 +475,11 @@ export function abrirModalAjustarSaldoOrcamento(orcamentoId, mesAno) {
   );
   if (!orcamento || !elements.modalAjustarSaldoOrcamento) return;
 
-  const activeBudgetIds = state.orcamentos
-    .filter((o) => o.mesAnoReferencia === mesAno)
-    .map((o) => o.id);
-
-  const transacoesDoMes = state.transacoes.filter(
-    (t) => t.mesAnoReferencia === mesAno,
-  );
-
-  let gastoAtual = transacoesDoMes
-    .filter((t) => t.orcamentoId === orcamentoId)
-    .reduce((s, t) => s + t.valor, 0);
-
-  if (orcamento.isFixed) {
-    gastoAtual += transacoesDoMes
-      .filter(
-        (t) =>
-          t.categoria === CONSTS.CATEGORIA_DESPESA.CARTAO_CREDITO &&
-          (!t.orcamentoId || !activeBudgetIds.includes(t.orcamentoId)),
-      )
-      .reduce((s, t) => s + t.valor, 0);
-  }
-  if (orcamento.isFixedOrdinary) {
-    gastoAtual += transacoesDoMes
-      .filter((t) => t.categoria === CONSTS.CATEGORIA_DESPESA.ORDINARIA)
-      .reduce((s, t) => s + t.valor, 0);
-  }
+  // Gasto do orçamento no mês, lido do motor oficial (obterDadosFinanceirosAgrupados)
+  const gastoAtual =
+    obterDadosFinanceirosAgrupados(parseDateString(mesAno)).gastoPorOrcamento[
+      orcamentoId
+    ] || 0;
 
   const saldoRestanteAtual = orcamento.valor - gastoAtual;
 
@@ -561,32 +545,11 @@ export async function executarAjusteSaldoOrcamento(tipoEscopo) {
     .doc(state.currentUser.uid)
     .collection("orcamentos");
 
-  const activeBudgetIds = state.orcamentos
-    .filter((o) => o.mesAnoReferencia === mesAno)
-    .map((o) => o.id);
-
-  const transacoesDoMes = state.transacoes.filter(
-    (t) => t.mesAnoReferencia === mesAno,
-  );
-
-  let gastoAtual = transacoesDoMes
-    .filter((t) => t.orcamentoId === orcamentoId)
-    .reduce((s, t) => s + t.valor, 0);
-
-  if (orcamento.isFixed) {
-    gastoAtual += transacoesDoMes
-      .filter(
-        (t) =>
-          t.categoria === CONSTS.CATEGORIA_DESPESA.CARTAO_CREDITO &&
-          (!t.orcamentoId || !activeBudgetIds.includes(t.orcamentoId)),
-      )
-      .reduce((s, t) => s + t.valor, 0);
-  }
-  if (orcamento.isFixedOrdinary) {
-    gastoAtual += transacoesDoMes
-      .filter((t) => t.categoria === CONSTS.CATEGORIA_DESPESA.ORDINARIA)
-      .reduce((s, t) => s + t.valor, 0);
-  }
+  // Gasto do orçamento no mês, lido do motor oficial (obterDadosFinanceirosAgrupados)
+  const gastoAtual =
+    obterDadosFinanceirosAgrupados(parseDateString(mesAno)).gastoPorOrcamento[
+      orcamentoId
+    ] || 0;
 
   const novoPrevistoMesAtual = parseFloat(
     (saldoDesejado + gastoAtual).toFixed(2),
@@ -630,26 +593,12 @@ export async function executarAjusteSaldoOrcamento(tipoEscopo) {
             .filter((o) => o.mesAnoReferencia === mesF)
             .map((o) => o.id);
 
-          // Gastos vinculados diretamente pelo ID do orçamento
-          let gastoFuturo = transDesteMes
-            .filter((t) => t.orcamentoId === ofuture.id)
-            .reduce((s, t) => s + (Number(t.valor) || 0), 0);
-
-          if (ofuture.isFixed) {
-            // OUTROS GASTOS: Captura despesas órfãs de cartão (sem orcamentoId ou com ID não ativo no mês)
-            gastoFuturo += transDesteMes
-              .filter(
-                (t) =>
-                  t.categoria === CONSTS.CATEGORIA_DESPESA.CARTAO_CREDITO &&
-                  (!t.orcamentoId || !activeIdsMesF.includes(t.orcamentoId)),
-              )
-              .reduce((s, t) => s + (Number(t.valor) || 0), 0);
-          } else if (ofuture.isFixedOrdinary) {
-            // GASTOS ORDINÁRIOS: Captura despesas ordinárias
-            gastoFuturo += transDesteMes
-              .filter((t) => t.categoria === CONSTS.CATEGORIA_DESPESA.ORDINARIA)
-              .reduce((s, t) => s + (Number(t.valor) || 0), 0);
-          }
+          // Mesma regra do motor (função única), aplicada às transações do mês futuro lidas do Firestore
+          const gastoFuturo = calcularGastoDoOrcamento(
+            ofuture,
+            transDesteMes,
+            activeIdsMesF,
+          );
 
           const novoPrevistoFuturo = parseFloat(
             (saldoDesejado + gastoFuturo).toFixed(2),
