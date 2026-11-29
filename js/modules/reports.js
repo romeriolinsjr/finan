@@ -1,7 +1,12 @@
 import { CONSTS } from "./constants.js";
 import { state } from "./state.js";
 import { elements } from "./elements.js";
-import { formatCurrency, getMesAnoChave, isOrcamentoFechado } from "./utils.js";
+import {
+  formatCurrency,
+  getMesAnoChave,
+  isOrcamentoFechado,
+  arredondarCentavos,
+} from "./utils.js";
 
 // --- MOTOR DE CÁLCULO CENTRALIZADO (O "CÉREBRO" DO FINAN) ---
 /**
@@ -35,7 +40,7 @@ export function calcularGastoDoOrcamento(
       ),
     );
   }
-  return gasto;
+  return arredondarCentavos(gasto);
 }
 
 export function obterDadosFinanceirosAgrupados(date) {
@@ -164,26 +169,28 @@ export function obterDadosFinanceirosAgrupados(date) {
       totalAjustesDoMes +
       totalAportesGeral);
 
+  // Valores em reais arredondados para centavos (sem resíduos das contas com casas decimais),
+  // para que um saldo zerado seja exatamente zero em todas as telas
   return {
-    totalReceitas,
-    totalResgates,
-    totalResgatesAtivos,
-    totalResgatesReducao,
-    totalAportesAtivos,
-    totalAportesReducao,
-    totalAportesGeral,
-    totalAmortizacoes,
-    totalGastoRealCartao,
-    totalGastoRealOrdinario,
-    totalPrevistoOrcamentos,
-    totalGastoRealOrcamentos,
-    somaDespesasProjetadas,
-    totalAjustesDoMes,
-    despesasTotaisLiquidas,
-    saldoFinal,
-    saldoReal,
+    totalReceitas: arredondarCentavos(totalReceitas),
+    totalResgates: arredondarCentavos(totalResgates),
+    totalResgatesAtivos: arredondarCentavos(totalResgatesAtivos),
+    totalResgatesReducao: arredondarCentavos(totalResgatesReducao),
+    totalAportesAtivos: arredondarCentavos(totalAportesAtivos),
+    totalAportesReducao: arredondarCentavos(totalAportesReducao),
+    totalAportesGeral: arredondarCentavos(totalAportesGeral),
+    totalAmortizacoes: arredondarCentavos(totalAmortizacoes),
+    totalGastoRealCartao: arredondarCentavos(totalGastoRealCartao),
+    totalGastoRealOrdinario: arredondarCentavos(totalGastoRealOrdinario),
+    totalPrevistoOrcamentos: arredondarCentavos(totalPrevistoOrcamentos),
+    totalGastoRealOrcamentos: arredondarCentavos(totalGastoRealOrcamentos),
+    somaDespesasProjetadas: arredondarCentavos(somaDespesasProjetadas),
+    totalAjustesDoMes: arredondarCentavos(totalAjustesDoMes),
+    despesasTotaisLiquidas: arredondarCentavos(despesasTotaisLiquidas),
+    saldoFinal: arredondarCentavos(saldoFinal),
+    saldoReal: arredondarCentavos(saldoReal),
     gastoPorOrcamento,
-    investimentoLiquido: totalAportesGeral - totalResgates,
+    investimentoLiquido: arredondarCentavos(totalAportesGeral - totalResgates),
     taxaInvestimento:
       totalReceitas > 0
         ? ((totalAportesGeral - totalResgates) / totalReceitas) * 100
@@ -399,6 +406,10 @@ export function popularModalRelatorio(date) {
     return b.valor - a.valor;
   });
 
+  // Três cores nos saldos dos orçamentos: verde (positivo), vermelho (negativo) e azul (zero), como no Saldo do mês
+  const corDoSaldo = (valor) =>
+    valor > 0 ? "#27ae60" : valor < 0 ? "#e74c3c" : "#3498db";
+
   let totalPrevistoCartoes = 0;
   let totalGastoCartoes = 0;
 
@@ -424,15 +435,19 @@ export function popularModalRelatorio(date) {
       estiloItem = 'style="background-color: #fff5eb;"';
     }
 
-    orcamentosHTML += `<div class="relatorio-orcamento-item clicavel ${classeExtra}" ${estiloItem} data-orcamento-id="${orc.id}"><span>${orc.nome}</span><div class="orcamento-valores"><small>Previsto: ${formatCurrency(orc.valor)}</small><small>Gasto: ${formatCurrency(gastoNoOrc)}</small><strong style="color:${orc.valor - gastoNoOrc >= 0 ? "#27ae60" : "#e74c3c"}">Saldo: ${formatCurrency(orc.valor - gastoNoOrc)}</strong></div></div>`;
+    const saldoLinha = arredondarCentavos(orc.valor - gastoNoOrc);
+    orcamentosHTML += `<div class="relatorio-orcamento-item clicavel ${classeExtra}" ${estiloItem} data-orcamento-id="${orc.id}"><span>${orc.nome}</span><div class="orcamento-valores"><small>Previsto: ${formatCurrency(orc.valor)}</small><small>Gasto: ${formatCurrency(gastoNoOrc)}</small><strong style="color:${corDoSaldo(saldoLinha)}">Saldo: ${formatCurrency(saldoLinha)}</strong></div></div>`;
   });
 
-  const saldoNosCartoes = totalPrevistoCartoes - totalGastoCartoes;
-  const saldoTotalOrcamentos =
-    dados.totalPrevistoOrcamentos - dados.totalGastoRealOrcamentos;
+  const saldoNosCartoes = arredondarCentavos(
+    totalPrevistoCartoes - totalGastoCartoes,
+  );
+  const saldoTotalOrcamentos = arredondarCentavos(
+    dados.totalPrevistoOrcamentos - dados.totalGastoRealOrcamentos,
+  );
 
   document.getElementById("relatorio-secao-analise-orcamentos").innerHTML =
-    `<section class="relatorio-secao"><h3>Análise de Orçamentos</h3><div class="relatorio-orcamento-lista">${orcamentosHTML}</div><div class="relatorio-orcamento-total"><span>TOTAIS</span><div class="orcamento-valores"><small>Previsto: ${formatCurrency(dados.totalPrevistoOrcamentos)}</small><small>Gasto: ${formatCurrency(dados.totalGastoRealOrcamentos)}</small><strong style="color:${saldoNosCartoes >= 0 ? "#27ae60" : "#e74c3c"}">Saldo nos cartões: ${formatCurrency(saldoNosCartoes)}</strong><strong style="color:${saldoTotalOrcamentos >= 0 ? "#27ae60" : "#e74c3c"}">Saldo total: ${formatCurrency(saldoTotalOrcamentos)}</strong></div></div></section>`;
+    `<section class="relatorio-secao"><h3>Análise de Orçamentos</h3><div class="relatorio-orcamento-lista">${orcamentosHTML}</div><div class="relatorio-orcamento-total"><span>TOTAIS</span><div class="orcamento-valores"><small>Previsto: ${formatCurrency(dados.totalPrevistoOrcamentos)}</small><small>Gasto: ${formatCurrency(dados.totalGastoRealOrcamentos)}</small><strong style="color:${corDoSaldo(saldoNosCartoes)}">Saldo nos cartões: ${formatCurrency(saldoNosCartoes)}</strong><strong style="color:${corDoSaldo(saldoTotalOrcamentos)}">Saldo total: ${formatCurrency(saldoTotalOrcamentos)}</strong></div></div></section>`;
 }
 
 export function abrirDetalhesFiltroRelatorio(

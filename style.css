@@ -480,6 +480,10 @@ body.modal-aberto {
   color: #c0392b;
   font-weight: bold;
 }
+/* Restante exatamente zero: azul, como o Saldo do mês zerado na sidebar */
+.transaction-item.orcamento .orcamento-restante.zerado {
+  color: #3498db;
+}
 
 .fatura-date-container {
   display: flex;
