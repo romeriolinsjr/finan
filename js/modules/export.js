@@ -124,28 +124,11 @@ export async function gerarExtratoMensalPDF() {
         ? 100
         : 0;
 
-  // Mesmo critério do motor: só os orçamentos do mês contam como válidos (os demais vínculos são órfãos de "Outros Gastos")
-  const activeBudgetIds = state.orcamentos
-    .filter((o) => o.mesAnoReferencia === mesAno)
-    .map((o) => o.id);
   const dadosOrcamentosTabela = state.orcamentos
     .filter((o) => o.mesAnoReferencia === mesAno)
     .map((orc) => {
-      let gasto = transacoes
-        .filter((t) => t.orcamentoId === orc.id)
-        .reduce((s, t) => s + t.valor, 0);
-      if (orc.isFixed)
-        gasto += transacoes
-          .filter(
-            (t) =>
-              t.categoria === CONSTS.CATEGORIA_DESPESA.CARTAO_CREDITO &&
-              (!t.orcamentoId || !activeBudgetIds.includes(t.orcamentoId)),
-          )
-          .reduce((s, t) => s + t.valor, 0);
-      if (orc.isFixedOrdinary)
-        gasto += transacoes
-          .filter((t) => t.categoria === CONSTS.CATEGORIA_DESPESA.ORDINARIA)
-          .reduce((s, t) => s + t.valor, 0);
+      // Gasto lido do motor oficial (obterDadosFinanceirosAgrupados)
+      const gasto = dados.gastoPorOrcamento[orc.id] || 0;
       return {
         nome: orc.nome,
         previsto: orc.valor,

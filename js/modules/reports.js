@@ -4,6 +4,40 @@ import { elements } from "./elements.js";
 import { formatCurrency, getMesAnoChave, isOrcamentoFechado } from "./utils.js";
 
 // --- MOTOR DE CÁLCULO CENTRALIZADO (O "CÉREBRO" DO FINAN) ---
+/**
+ * REGRA ÚNICA do gasto de um orçamento no mês (usada pelo motor e pelo 🎯 nos meses futuros):
+ * compras ligadas ao orçamento + compras de cartão órfãs (em "Outros Gastos") + despesas ordinárias (em "Gastos Ordinários").
+ * idsOrcamentosDoMes: ids dos orçamentos do próprio mês (os únicos válidos; os demais vínculos são órfãos).
+ */
+export function calcularGastoDoOrcamento(
+  orc,
+  transacoesDoMes,
+  idsOrcamentosDoMes,
+) {
+  const somar = (lista) =>
+    lista.reduce((s, t) => s + (Number(t.valor) || 0), 0);
+
+  let gasto = somar(transacoesDoMes.filter((t) => t.orcamentoId === orc.id));
+
+  if (orc.isFixed) {
+    gasto += somar(
+      transacoesDoMes.filter(
+        (t) =>
+          t.categoria === CONSTS.CATEGORIA_DESPESA.CARTAO_CREDITO &&
+          (!t.orcamentoId || !idsOrcamentosDoMes.includes(t.orcamentoId)),
+      ),
+    );
+  }
+  if (orc.isFixedOrdinary) {
+    gasto += somar(
+      transacoesDoMes.filter(
+        (t) => t.categoria === CONSTS.CATEGORIA_DESPESA.ORDINARIA,
+      ),
+    );
+  }
+  return gasto;
+}
+
 export function obterDadosFinanceirosAgrupados(date) {
   const mesAno = getMesAnoChave(date);
   const transacoesDoMes = state.transacoes.filter(
@@ -86,6 +120,7 @@ export function obterDadosFinanceirosAgrupados(date) {
   let totalPrevistoOrcamentos = 0;
   let totalGastoRealOrcamentos = 0; // Para o rodapé do relatório
   let somaDespesasProjetadas = 0;
+  const gastoPorOrcamento = {}; // Gasto de cada orçamento do mês (id → valor), consumido pela Home, Relatórios, PDF e 🎯
 
   transacoesDoMes.forEach((t) => {
     if (t.tipo === CONSTS.TIPO_TRANSACAO.DESPESA) {
@@ -98,24 +133,12 @@ export function obterDadosFinanceirosAgrupados(date) {
 
   orcamentosDoMes.forEach((orc) => {
     totalPrevistoOrcamentos += orc.valor;
-    let gastoDesteOrc = transacoesDoMes
-      .filter((t) => t.orcamentoId === orc.id)
-      .reduce((s, t) => s + t.valor, 0);
-
-    if (orc.isFixed) {
-      gastoDesteOrc += transacoesDoMes
-        .filter(
-          (t) =>
-            t.categoria === CONSTS.CATEGORIA_DESPESA.CARTAO_CREDITO &&
-            (!t.orcamentoId || !activeBudgetIds.includes(t.orcamentoId)),
-        )
-        .reduce((s, t) => s + t.valor, 0);
-    }
-    if (orc.isFixedOrdinary) {
-      gastoDesteOrc += transacoesDoMes
-        .filter((t) => t.categoria === CONSTS.CATEGORIA_DESPESA.ORDINARIA)
-        .reduce((s, t) => s + t.valor, 0);
-    }
+    const gastoDesteOrc = calcularGastoDoOrcamento(
+      orc,
+      transacoesDoMes,
+      activeBudgetIds,
+    );
+    gastoPorOrcamento[orc.id] = gastoDesteOrc;
 
     totalGastoRealOrcamentos += gastoDesteOrc;
     somaDespesasProjetadas += isOrcamentoFechado(orc.id, mesAno)
@@ -159,6 +182,7 @@ export function obterDadosFinanceirosAgrupados(date) {
     despesasTotaisLiquidas,
     saldoFinal,
     saldoReal,
+    gastoPorOrcamento,
     investimentoLiquido: totalAportesGeral - totalResgates,
     taxaInvestimento:
       totalReceitas > 0
@@ -364,10 +388,6 @@ export function popularModalRelatorio(date) {
     analiseDespesasHTML;
 
   let orcamentosHTML = "";
-  // Mesmo critério do motor: só os orçamentos do mês contam como válidos (os demais vínculos são órfãos de "Outros Gastos")
-  const activeBudgetIds = state.orcamentos
-    .filter((o) => o.mesAnoReferencia === mesAno)
-    .map((o) => o.id);
   const orcamentosRelatorio = state.orcamentos.filter(
     (o) => o.mesAnoReferencia === mesAno,
   );
@@ -383,21 +403,8 @@ export function popularModalRelatorio(date) {
   let totalGastoCartoes = 0;
 
   orcamentosOrdenadosRelatorio.forEach((orc) => {
-    let gastoNoOrc = despesasDoMes
-      .filter((t) => t.orcamentoId === orc.id)
-      .reduce((s, t) => s + t.valor, 0);
-    if (orc.isFixed)
-      gastoNoOrc += despesasDoMes
-        .filter(
-          (t) =>
-            t.categoria === CONSTS.CATEGORIA_DESPESA.CARTAO_CREDITO &&
-            (!t.orcamentoId || !activeBudgetIds.includes(t.orcamentoId)),
-        )
-        .reduce((s, t) => s + t.valor, 0);
-    if (orc.isFixedOrdinary)
-      gastoNoOrc += despesasDoMes
-        .filter((t) => t.categoria === CONSTS.CATEGORIA_DESPESA.ORDINARIA)
-        .reduce((s, t) => s + t.valor, 0);
+    // Gasto lido do motor oficial (obterDadosFinanceirosAgrupados)
+    const gastoNoOrc = dados.gastoPorOrcamento[orc.id] || 0;
 
     // Acumulador exclusivo para orçamentos de cartão de crédito
     if (!orc.isFixedOrdinary) {

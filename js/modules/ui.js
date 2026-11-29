@@ -797,28 +797,15 @@ export function renderizarTransacoesDoMes() {
       });
     });
 
+    // Gasto de cada orçamento lido do motor oficial (obterDadosFinanceirosAgrupados)
+    const { gastoPorOrcamento } = obterDadosFinanceirosAgrupados(
+      state.currentDate,
+    );
+
     state.orcamentos
       .filter((o) => o.mesAnoReferencia === mesAnoReferenciaAtual)
       .forEach((orc) => {
-        let gasto = transacoesDoMesVisivel
-          .filter((t) => t.orcamentoId === orc.id)
-          .reduce((total, t) => total + t.valor, 0);
-        if (orc.isFixed)
-          gasto += transacoesDoMesVisivel
-            .filter(
-              (t) =>
-                t.categoria === CONSTS.CATEGORIA_DESPESA.CARTAO_CREDITO &&
-                (!t.orcamentoId ||
-                  !state.orcamentos
-                    .filter((o) => o.mesAnoReferencia === mesAnoReferenciaAtual)
-                    .map((o) => o.id)
-                    .includes(t.orcamentoId)),
-            )
-            .reduce((total, t) => total + t.valor, 0);
-        if (orc.isFixedOrdinary)
-          gasto += transacoesDoMesVisivel
-            .filter((t) => t.categoria === CONSTS.CATEGORIA_DESPESA.ORDINARIA)
-            .reduce((total, t) => total + t.valor, 0);
+        const gasto = gastoPorOrcamento[orc.id] || 0;
 
         const [ano, mes] = mesAnoReferenciaAtual.split("-").map(Number);
         itensParaRenderizar.push({
