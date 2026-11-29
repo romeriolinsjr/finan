@@ -1489,6 +1489,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const docRef = await ref.add({ nome: n });
         pessoaId = docRef.id;
       }
+      await utils.registrarUltimaAlteracao();
 
       const returnTo = elements.modalCadastrarPessoa.dataset.returnTo;
       elements.modalCadastrarPessoa.dataset.returnTo = "";
@@ -1701,6 +1702,9 @@ document.addEventListener("DOMContentLoaded", () => {
             const mAno = elements.faturaCartaoNomeTitulo.dataset.mesAno;
             if (cId && mAno) cards.popularModalDetalhesFatura(cId, mAno);
           }
+        } else {
+          // Despesas de terceiros: a escuta do Firebase redesenha a lista; aqui só se carimba a "Última Atualização"
+          await utils.registrarUltimaAlteracao();
         }
 
         alert(`${querySnapshot.docs.length} item(ns) excluídos.`);
