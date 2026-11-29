@@ -1042,6 +1042,8 @@ export async function adicionarNovasTransacoes(dados) {
     return transacoesParaAdicionar.length;
   } catch (e) {
     console.error("Erro ao salvar:", e);
+    // Avisa o usuário, em vez de deixar o formulário aberto sem resposta
+    alert("Ocorreu um erro ao salvar. A transação não foi gravada; tente novamente.");
     return false;
   }
 }
