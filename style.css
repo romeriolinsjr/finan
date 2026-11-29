@@ -261,28 +261,26 @@ body.modal-aberto {
   font-weight: 600;
 }
 
-/* "Transporte de saldo": link discreto, alinhado à direita, abaixo do Saldo do mês.
+/* "Transporte de saldo": só o símbolo ⇄, logo depois do rótulo "Saldo do mês:", com a dica no title.
    O seletor ".sidebar .btn-transporte-saldo" é mais específico que ".sidebar button" (regra dos botões do menu),
-   para não herdar o fundo, a largura, as margens e o tamanho de letra do menu. */
+   para não herdar o fundo, a largura, as margens e o tamanho de letra do menu.
+   A margem direita automática mantém o valor do saldo encostado à direita. */
 .sidebar .btn-transporte-saldo {
-  display: block;
+  display: inline-block;
   width: auto;
-  margin: 0 0 0 auto;
-  padding: 2px 5px;
+  margin: 0 auto 0 6px;
+  padding: 0 6px;
   background-color: transparent;
   color: #a9bccf;
   border: none;
-  border-radius: 0;
-  font-size: 0.8em;
-  text-align: right;
+  border-radius: 4px;
+  font-size: 1em;
+  line-height: 1.2;
   cursor: pointer;
-}
-.sidebar .btn-transporte-saldo::after {
-  content: " ›";
 }
 .sidebar .btn-transporte-saldo:hover {
   background-color: transparent;
-  text-decoration: underline;
+  color: #ffffff;
 }
 
 .transactions-list h2 {

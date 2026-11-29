@@ -54,15 +54,18 @@
           </div>
           <div class="summary-item saldo">
             <span>Saldo do mês:</span>
+            <!-- Símbolo do Transporte de saldo: fica ANTES do valor, para o valor continuar sendo o último
+                 elemento da linha (regras ".summary-item span:last-child", inclusive a de ocultar valores) -->
+            <button
+              id="btnTransporteSaldo"
+              class="btn-transporte-saldo"
+              title="Transporte de saldo"
+              aria-label="Transporte de saldo"
+            >
+              ⇄
+            </button>
             <span id="saldoMes">R$ 0,00</span>
           </div>
-          <button
-            id="btnTransporteSaldo"
-            class="btn-transporte-saldo"
-            title="Levar a sobra ou o déficit deste mês para o mês seguinte"
-          >
-            Transporte de saldo
-          </button>
         </section>
 
         <!-- Container unificado (Zona de Cor Azul Marinho) -->
