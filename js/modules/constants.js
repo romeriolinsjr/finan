@@ -3,6 +3,7 @@ export const CONSTS = {
     RECEITA: "receita",
     DESPESA: "despesa",
     PATRIMONIO: "patrimonio",
+    TRANSPORTE: "transporte", // Transporte de saldo entre um mês e o seguinte (não é receita nem despesa)
   },
   SUBTIPO_PATRIMONIO: {
     ATIVO: "ativo",
@@ -34,6 +35,7 @@ export const CONSTS = {
     FATURA: "fatura_cartao",
     ORCAMENTO: "orcamento",
     PATRIMONIO: "patrimonio",
+    TRANSPORTE: "transporte_saldo",
   },
   RECORRENCIA_MESES: 60,
 };

@@ -56,6 +56,13 @@
             <span>Saldo do mês:</span>
             <span id="saldoMes">R$ 0,00</span>
           </div>
+          <button
+            id="btnTransporteSaldo"
+            class="btn-transporte-saldo"
+            title="Levar a sobra ou o déficit deste mês para o mês seguinte"
+          >
+            Transporte de saldo
+          </button>
         </section>
 
         <!-- Container unificado (Zona de Cor Azul Marinho) -->
@@ -1179,6 +1186,148 @@
             <button
               class="btn-secondary close-button-footer"
               data-modal-id="modalAjustarSaldoOrcamento"
+              style="width: 100%; padding: 12px; margin: 0"
+            >
+              Voltar / Cancelar
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Transporte de Saldo (sobra ou déficit levado ao mês seguinte) -->
+    <div id="modalTransporteSaldo" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 id="tituloModalTransporteSaldo">Transporte de saldo</h2>
+          <span class="close-button" data-modal-id="modalTransporteSaldo"
+            >×</span
+          >
+        </div>
+        <div class="modal-body">
+          <p
+            id="textoMesesTransporte"
+            style="font-weight: 600; color: #34495e; margin-bottom: 8px"
+          ></p>
+          <p style="font-size: 0.85em; color: #7f8c8d; margin-bottom: 12px">
+            Leva a sobra (ou o déficit) do mês para o mês seguinte, sem contar
+            como receita nem como despesa.
+          </p>
+          <div
+            style="
+              background: #f8f9fa;
+              padding: 10px;
+              border-radius: 6px;
+              margin-bottom: 15px;
+              border-left: 3px solid #34495e;
+            "
+          >
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                font-size: 0.85em;
+                margin-bottom: 4px;
+              "
+            >
+              <span id="rotuloSaldoMesOrigemTransporte">Saldo do mês:</span>
+              <strong id="saldoMesOrigemTransporte">R$ 0,00</strong>
+            </div>
+            <div
+              id="linhaTransporteAtual"
+              style="
+                display: none;
+                justify-content: space-between;
+                font-size: 0.85em;
+              "
+            >
+              <span>Transporte atual:</span>
+              <strong id="valorTransporteAtual"></strong>
+            </div>
+          </div>
+          <div style="margin-bottom: 12px">
+            <span style="display: block; margin-bottom: 6px">Sentido:</span>
+            <div style="display: flex; gap: 20px">
+              <label
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 6px;
+                  font-weight: normal;
+                  margin: 0;
+                "
+              >
+                <input
+                  type="radio"
+                  name="sentidoTransporte"
+                  id="radioTransporteSobra"
+                  value="sobra"
+                  checked
+                />
+                Sobra
+              </label>
+              <label
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 6px;
+                  font-weight: normal;
+                  margin: 0;
+                "
+              >
+                <input
+                  type="radio"
+                  name="sentidoTransporte"
+                  id="radioTransporteDeficit"
+                  value="deficit"
+                />
+                Déficit
+              </label>
+            </div>
+          </div>
+          <div style="margin-bottom: 12px">
+            <label for="valorTransporteSaldo">Valor (R$):</label>
+            <input
+              type="number"
+              id="valorTransporteSaldo"
+              step="0.01"
+              min="0"
+              placeholder="Ex: 250,00"
+            />
+          </div>
+          <div>
+            <label for="dataTransporteSaldo">Data:</label>
+            <input type="date" id="dataTransporteSaldo" />
+          </div>
+        </div>
+        <div
+          class="modal-footer"
+          style="padding: 0 20px 25px 20px; border-top: none"
+        >
+          <div
+            style="
+              display: flex;
+              flex-direction: column;
+              gap: 12px;
+              width: 100%;
+            "
+          >
+            <button
+              id="btnSalvarTransporteSaldo"
+              class="btn-primary"
+              style="
+                background-color: #34495e;
+                width: 100%;
+                padding: 12px;
+                margin: 0;
+                font-weight: 500;
+              "
+            >
+              Salvar
+            </button>
+            <button
+              class="btn-secondary close-button-footer"
+              data-modal-id="modalTransporteSaldo"
               style="width: 100%; padding: 12px; margin: 0"
             >
               Voltar / Cancelar

@@ -261,6 +261,23 @@ body.modal-aberto {
   font-weight: 600;
 }
 
+/* Botão "Transporte de saldo", abaixo do Saldo do mês (azul acinzentado claro, legível no fundo escuro) */
+.btn-transporte-saldo {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 7px 10px;
+  background-color: transparent;
+  color: #a9bccf;
+  border: 1px solid #a9bccf;
+  border-radius: 6px;
+  font-size: 0.85em;
+  cursor: pointer;
+}
+.btn-transporte-saldo:hover {
+  background-color: rgba(169, 188, 207, 0.15);
+}
+
 .transactions-list h2 {
   color: #2c3e50;
   font-size: 1.3em;
@@ -376,6 +393,14 @@ body.modal-aberto {
 
 .transaction-item.patrimonio-amortizacao {
   border-left: 5px solid #008080; /* Barra Azul Petróleo / Teal para Amortização */
+}
+
+/* Transporte de saldo: barra e valor em azul acinzentado */
+.transaction-item.transporte {
+  border-left: 5px solid #34495e;
+}
+.transaction-item.transporte .transaction-value {
+  color: #34495e;
 }
 
 .transaction-item.receita .transaction-name {
@@ -1255,6 +1280,10 @@ body.modal-aberto {
 
 .search-result-item .result-value.despesa {
   color: #e74c3c;
+}
+
+.search-result-item .result-value.transporte {
+  color: #34495e;
 }
 
 /* ESTILOS PARA A LISTA DE DETALHES DA SÉRIE */

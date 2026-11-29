@@ -393,4 +393,22 @@ export const elements = {
   btnToggleVisaoPatrimonio: document.getElementById("btnToggleVisaoPatrimonio"),
   btnHomeNovaCategoriaPat: document.getElementById("btnHomeNovaCategoriaPat"),
   btnHomeNovoItemPat: document.getElementById("btnHomeNovoItemPat"),
+  // TRANSPORTE DE SALDO (botão no Resumo Financeiro e formulário próprio)
+  btnTransporteSaldo: document.getElementById("btnTransporteSaldo"),
+  modalTransporteSaldo: document.getElementById("modalTransporteSaldo"),
+  tituloModalTransporteSaldo: document.getElementById(
+    "tituloModalTransporteSaldo",
+  ),
+  textoMesesTransporte: document.getElementById("textoMesesTransporte"),
+  rotuloSaldoMesOrigemTransporte: document.getElementById(
+    "rotuloSaldoMesOrigemTransporte",
+  ),
+  saldoMesOrigemTransporte: document.getElementById("saldoMesOrigemTransporte"),
+  linhaTransporteAtual: document.getElementById("linhaTransporteAtual"),
+  valorTransporteAtual: document.getElementById("valorTransporteAtual"),
+  radioTransporteSobra: document.getElementById("radioTransporteSobra"),
+  radioTransporteDeficit: document.getElementById("radioTransporteDeficit"),
+  valorTransporteSaldo: document.getElementById("valorTransporteSaldo"),
+  dataTransporteSaldo: document.getElementById("dataTransporteSaldo"),
+  btnSalvarTransporteSaldo: document.getElementById("btnSalvarTransporteSaldo"),
 };

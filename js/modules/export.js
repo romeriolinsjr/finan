@@ -155,18 +155,49 @@ export async function gerarExtratoMensalPDF() {
   currentY = 30;
 
   // 1. RESUMO GERAL
+  // Transporte de saldo: linhas só quando existirem (o lado recebido abre a tabela; o enviado vem antes do Saldo Final).
+  // Como as linhas variam, as posições do Saldo Final e do Saldo Real são calculadas, e não fixas.
+  const transporteRecebidoPdf = transacoes.find(
+    (t) =>
+      t.tipo === CONSTS.TIPO_TRANSACAO.TRANSPORTE && t.papel === "recebimento",
+  );
+  const transporteEnviadoPdf = transacoes.find(
+    (t) => t.tipo === CONSTS.TIPO_TRANSACAO.TRANSPORTE && t.papel === "envio",
+  );
+  // Valor do transporte em azul acinzentado (#34495e), com a cor declarada na própria célula
+  const formatarEfeitoTransporte = (efeito) => ({
+    content: `${efeito >= 0 ? "+ " : "- "}${formatCurrency(Math.abs(efeito))}`,
+    styles: { textColor: [52, 73, 94] },
+  });
+  const linhasResumo = [];
+  if (transporteRecebidoPdf) {
+    linhasResumo.push([
+      transporteRecebidoPdf.nome,
+      formatarEfeitoTransporte(dados.transporteRecebido),
+    ]);
+  }
+  linhasResumo.push(
+    ["Receitas Totais", formatCurrency(dados.totalReceitas)],
+    ["Resgates", formatCurrency(dados.totalResgates)],
+    ["Despesas Totais", formatCurrency(dados.despesasTotaisLiquidas)],
+    ["Aportes", formatCurrency(dados.totalAportesGeral)],
+    ["Amortizações", formatCurrency(dados.totalAmortizacoes)],
+  );
+  if (transporteEnviadoPdf) {
+    linhasResumo.push([
+      transporteEnviadoPdf.nome,
+      formatarEfeitoTransporte(-dados.transporteEnviado),
+    ]);
+  }
+  const indiceSaldoFinal = linhasResumo.length;
+  linhasResumo.push(["Saldo Final", formatCurrency(dados.saldoFinal)]);
+  const indiceSaldoReal = linhasResumo.length;
+  linhasResumo.push(["Saldo Real", formatCurrency(dados.saldoReal)]);
+
   currentY = drawSectionHeader("Resumo Geral", currentY);
   doc.autoTable({
     startY: currentY,
-    body: [
-      ["Receitas Totais", formatCurrency(dados.totalReceitas)],
-      ["Resgates", formatCurrency(dados.totalResgates)],
-      ["Despesas Totais", formatCurrency(dados.despesasTotaisLiquidas)],
-      ["Aportes", formatCurrency(dados.totalAportesGeral)],
-      ["Amortizações", formatCurrency(dados.totalAmortizacoes)],
-      ["Saldo Final", formatCurrency(dados.saldoFinal)],
-      ["Saldo Real", formatCurrency(dados.saldoReal)],
-    ],
+    body: linhasResumo,
     theme: "plain",
     styles: { fontSize: 10, cellPadding: 4, fillColor: COLOR_BG_SECTION },
     columnStyles: { 1: { halign: "right", fontStyle: "bold" } },
@@ -176,10 +207,14 @@ export async function gerarExtratoMensalPDF() {
         doc.rect(data.cell.x, data.cell.y + 1, 1.2, data.cell.height - 2, "F");
       }
       if (
-        (data.row.index === 5 || data.row.index === 6) &&
+        (data.row.index === indiceSaldoFinal ||
+          data.row.index === indiceSaldoReal) &&
         data.column.index === 1
       ) {
-        const val = data.row.index === 5 ? dados.saldoFinal : dados.saldoReal;
+        const val =
+          data.row.index === indiceSaldoFinal
+            ? dados.saldoFinal
+            : dados.saldoReal;
         doc.setTextColor(
           val >= 0 ? 39 : 231,
           val >= 0 ? 174 : 76,
