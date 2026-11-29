@@ -261,21 +261,28 @@ body.modal-aberto {
   font-weight: 600;
 }
 
-/* Botão "Transporte de saldo", abaixo do Saldo do mês (azul acinzentado claro, legível no fundo escuro) */
-.btn-transporte-saldo {
+/* "Transporte de saldo": link discreto, alinhado à direita, abaixo do Saldo do mês.
+   O seletor ".sidebar .btn-transporte-saldo" é mais específico que ".sidebar button" (regra dos botões do menu),
+   para não herdar o fundo, a largura, as margens e o tamanho de letra do menu. */
+.sidebar .btn-transporte-saldo {
   display: block;
-  width: 100%;
-  margin-top: 8px;
-  padding: 7px 10px;
+  width: auto;
+  margin: 0 0 0 auto;
+  padding: 2px 5px;
   background-color: transparent;
   color: #a9bccf;
-  border: 1px solid #a9bccf;
-  border-radius: 6px;
-  font-size: 0.85em;
+  border: none;
+  border-radius: 0;
+  font-size: 0.8em;
+  text-align: right;
   cursor: pointer;
 }
-.btn-transporte-saldo:hover {
-  background-color: rgba(169, 188, 207, 0.15);
+.sidebar .btn-transporte-saldo::after {
+  content: " ›";
+}
+.sidebar .btn-transporte-saldo:hover {
+  background-color: transparent;
+  text-decoration: underline;
 }
 
 .transactions-list h2 {
