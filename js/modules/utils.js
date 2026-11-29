@@ -3,10 +3,20 @@ import { state } from "./state.js";
 import { db } from "./firebase-config.js"; // Adicionado para a função funcionar
 
 export function formatCurrency(value) {
+  // Resíduos de centavos (abaixo de meio centavo) são exibidos como zero, nunca como "-R$ 0,00"
+  if (Math.abs(value) < 0.005) value = 0;
   return value.toLocaleString("pt-BR", {
     style: "currency",
     currency: "BRL",
   });
+}
+
+/**
+ * Arredonda um valor em reais para centavos, eliminando os resíduos das contas com casas decimais
+ * (ex.: 0,30 - (0,10 + 0,20) = -0,0000000000000000555). O "+ 0" elimina o zero negativo (-0).
+ */
+export function arredondarCentavos(valor) {
+  return Math.round((Number(valor) || 0) * 100) / 100 + 0;
 }
 
 export function getMesAnoChave(date) {

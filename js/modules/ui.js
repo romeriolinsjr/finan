@@ -7,6 +7,7 @@ import {
   parseDateString,
   calcularTotalAjustes,
   isOrcamentoFechado,
+  arredondarCentavos,
 } from "./utils.js";
 import { obterDadosFinanceirosAgrupados } from "./reports.js";
 
@@ -468,7 +469,7 @@ export function criarElementoOrcamento(item, actionsDiv) {
                     <span class="transaction-value">- ${formatCurrency(
                       item.valorTotalOrcamento,
                     )}</span>
-                    <span class="orcamento-restante ${item.valor < 0 ? "negativo" : ""}">Restante: ${formatCurrency(
+                    <span class="orcamento-restante ${item.valor < 0 ? "negativo" : item.valor === 0 ? "zerado" : ""}">Restante: ${formatCurrency(
                       item.valor,
                     )}</span>
                 </div>`;
@@ -814,7 +815,7 @@ export function renderizarTransacoesDoMes() {
           tipoDisplay: CONSTS.TIPO_RENDERIZACAO.ORCAMENTO,
           ordemMaster: 2,
           nome: orc.nome,
-          valor: orc.valor - gasto,
+          valor: arredondarCentavos(orc.valor - gasto),
           valorTotalOrcamento: orc.valor,
           isFixedOrdinary: orc.isFixedOrdinary || false,
           isFixed: orc.isFixed || false,
