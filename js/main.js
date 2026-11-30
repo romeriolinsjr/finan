@@ -531,10 +531,28 @@ document.addEventListener("DOMContentLoaded", () => {
   elements.modalOverlay.addEventListener("click", () =>
     elements.bodyEl.classList.remove("sidebar-visible"),
   );
+  // No celular, a gaveta se recolhe ao clicar num botão da sidebar (ex.: escolher um contexto),
+  // exceto nos botões marcados com data-mantem-sidebar (abrir/fechar todos os orçamentos,
+  // setas de mês do Resumo e ⇄ do Transporte de saldo), para o usuário ver o Resumo atualizado
   document.querySelector(".sidebar").addEventListener("click", (e) => {
-    if (e.target.tagName === "BUTTON")
+    if (
+      e.target.tagName === "BUTTON" &&
+      !e.target.hasAttribute("data-mantem-sidebar")
+    )
       elements.bodyEl.classList.remove("sidebar-visible");
   });
+
+  // Setas de mês do Resumo Financeiro: acionam as mesmas rotinas das setas do topo da Home
+  if (elements.btnResumoMesAnterior) {
+    elements.btnResumoMesAnterior.addEventListener("click", () =>
+      elements.prevMonthBtn.click(),
+    );
+  }
+  if (elements.btnResumoMesSeguinte) {
+    elements.btnResumoMesSeguinte.addEventListener("click", () =>
+      elements.nextMonthBtn.click(),
+    );
+  }
 
   // Navegação de Mês (OTIMIZADA)
   elements.prevMonthBtn.addEventListener("click", async () => {

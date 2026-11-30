@@ -49,6 +49,17 @@ export function updateMonthDisplay(callbackRender) {
   elements.nextMonthBtn.disabled =
     getMesAnoChave(state.currentDate) >= getMesAnoChave(limitDate);
 
+  // Cabeçalho do Resumo Financeiro (sidebar): nome do mês e seta "›" no mesmo estado da seta do topo
+  if (elements.resumoMesAtual) {
+    elements.resumoMesAtual.textContent = state.currentDate.toLocaleString(
+      "pt-BR",
+      { month: "long", year: "numeric" },
+    );
+  }
+  if (elements.btnResumoMesSeguinte) {
+    elements.btnResumoMesSeguinte.disabled = elements.nextMonthBtn.disabled;
+  }
+
   if (elements.searchInput.value.trim() === "") {
     callbackRender();
   }
