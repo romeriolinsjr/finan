@@ -411,4 +411,8 @@ export const elements = {
   valorTransporteSaldo: document.getElementById("valorTransporteSaldo"),
   dataTransporteSaldo: document.getElementById("dataTransporteSaldo"),
   btnSalvarTransporteSaldo: document.getElementById("btnSalvarTransporteSaldo"),
+  // SETAS DE MÊS DO RESUMO FINANCEIRO (sidebar)
+  btnResumoMesAnterior: document.getElementById("btnResumoMesAnterior"),
+  btnResumoMesSeguinte: document.getElementById("btnResumoMesSeguinte"),
+  resumoMesAtual: document.getElementById("resumoMesAtual"),
 };

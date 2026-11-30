@@ -43,7 +43,30 @@
         <button id="btnGerenciarCartoes">Cartões de crédito</button>
 
         <section class="financial-summary">
-          <h2>Resumo Financeiro</h2>
+          <!-- Setas de mês do Resumo: acionam as mesmas rotinas das setas do topo da Home.
+               data-mantem-sidebar: no celular, a gaveta continua aberta ao clicar -->
+          <div class="resumo-cabecalho">
+            <button
+              id="btnResumoMesAnterior"
+              class="btn-resumo-mes"
+              title="Mês anterior"
+              aria-label="Mês anterior"
+              data-mantem-sidebar
+            >
+              ‹
+            </button>
+            <h2>Resumo Financeiro</h2>
+            <button
+              id="btnResumoMesSeguinte"
+              class="btn-resumo-mes"
+              title="Próximo mês"
+              aria-label="Próximo mês"
+              data-mantem-sidebar
+            >
+              ›
+            </button>
+          </div>
+          <p id="resumoMesAtual" class="resumo-mes-atual"></p>
           <div class="summary-item">
             <span>Receitas do mês:</span>
             <span id="totalReceitas">R$ 0,00</span>
@@ -62,6 +85,7 @@
             class="btn-transporte-saldo"
             title="Transporte de saldo"
             aria-label="Transporte de saldo"
+            data-mantem-sidebar
           >
             ⇄
           </button>
@@ -87,6 +111,7 @@
           <button
             id="btnFecharTodosOrcamentos"
             class="btn-secondary"
+            data-mantem-sidebar
             style="
               width: 100%;
               margin-bottom: 12px;

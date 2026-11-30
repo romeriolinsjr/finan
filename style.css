@@ -247,6 +247,50 @@ body.modal-aberto {
   text-align: center;
 }
 
+/* Cabeçalho do Resumo Financeiro com as setas de mês (‹ título ›) e o nome do mês abaixo */
+.resumo-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.resumo-cabecalho h2 {
+  margin-bottom: 0;
+}
+/* Mais específico que ".sidebar button" (regra dos botões do menu), para não herdar a aparência deles */
+.sidebar .btn-resumo-mes {
+  display: inline-block;
+  width: auto;
+  margin: 0;
+  padding: 2px 10px;
+  background-color: transparent;
+  color: #a9bccf;
+  border: none;
+  border-radius: 4px;
+  font-size: 1.4em;
+  line-height: 1;
+  cursor: pointer;
+}
+.sidebar .btn-resumo-mes:hover {
+  background-color: transparent;
+  color: #ffffff;
+}
+.sidebar .btn-resumo-mes:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+.resumo-mes-atual {
+  margin: 2px 0 12px;
+  text-align: center;
+  color: #a9bccf;
+  font-size: 0.85em;
+}
+
+/* Formulário do Transporte de saldo acima da gaveta da sidebar (camada 2000 no celular),
+   porque a gaveta continua aberta ao clicar no ⇄ */
+#modalTransporteSaldo {
+  z-index: 2100 !important;
+}
+
 .summary-item {
   display: flex;
   justify-content: space-between;
