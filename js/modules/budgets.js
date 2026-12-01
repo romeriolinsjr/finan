@@ -4,6 +4,7 @@ import { elements } from "./elements.js";
 import { db } from "./firebase-config.js";
 import {
   formatCurrency,
+  valorPrivado,
   getMesAnoChave,
   isOrcamentoFechado,
   registrarUltimaAlteracao,
@@ -54,7 +55,7 @@ export function renderizarListaOrcamentos() {
     li.innerHTML = `
                 <div class="orcamento-info">
                     <span class="orcamento-nome">${orcamento.nome}</span>
-                    <span class="orcamento-detalhes">${formatCurrency(orcamento.valor)} - Dia ${orcamento.dia}</span>
+                    <span class="orcamento-detalhes">${valorPrivado(orcamento.valor)} - Dia ${orcamento.dia}</span>
                 </div>
                 <div class="transaction-actions">
                     <button class="btn-edit-orcamento" data-id="${orcamento.id}" title="Editar Orçamento">✎</button>
@@ -125,7 +126,7 @@ export function abrirModalDetalhesOrcamento(
   else {
     gastosVinculados.forEach((gasto) => {
       const li = document.createElement("li");
-      li.innerHTML = `<span>${gasto.nome}</span><span>${formatCurrency(gasto.valor)}</span>`;
+      li.innerHTML = `<span>${gasto.nome}</span><span>${valorPrivado(gasto.valor)}</span>`;
       elements.listaGastosOrcamento.appendChild(li);
     });
   }

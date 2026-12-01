@@ -12,6 +12,15 @@ export function formatCurrency(value) {
 }
 
 /**
+ * Valor em reais formatado e marcado como privado (classe .valor-privado), para uso em HTML montado por innerHTML.
+ * Com o olho fechado (.values-hidden no body), o CSS troca o valor por bolinhas, na mesma cor e no mesmo espaço.
+ * Não usar em textContent, no PDF, em mensagens nem em campos de formulário: nesses casos, usar formatCurrency.
+ */
+export function valorPrivado(value) {
+  return `<span class="valor-privado">${formatCurrency(value)}</span>`;
+}
+
+/**
  * Arredonda um valor em reais para centavos, eliminando os resíduos das contas com casas decimais
  * (ex.: 0,30 - (0,10 + 0,20) = -0,0000000000000000555). O "+ 0" elimina o zero negativo (-0).
  */

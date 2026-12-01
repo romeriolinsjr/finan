@@ -6,6 +6,7 @@ import {
   getMesAnoChave,
   parseDateString,
   registrarUltimaAlteracao,
+  valorPrivado,
 } from "./utils.js";
 import { obterSaldoItemAteMes } from "./patrimony.js";
 
@@ -1467,7 +1468,7 @@ export function exibirSaldoItemNoModal() {
   // Injeta o aviso no modal
   const infoHTML = `
     <div id="infoSaldoPatrimonioModal" class="form-note-injected" style="background:#e1f5fe; padding:8px; border-radius:4px; margin-top:5px; border-left:4px solid #3498db; cursor:pointer;" title="Clique para preencher o valor total">
-      <small style="color:#2c3e50; font-weight:bold; display:block;">Saldo Atual neste Item: ${new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(saldo)}</small>
+      <small style="color:#2c3e50; font-weight:bold; display:block;">Saldo Atual neste Item: ${valorPrivado(saldo)}</small>
       <small style="color:#2980b9;">(Dica: Clique aqui para preencher o valor total no campo abaixo)</small>
     </div>
   `;

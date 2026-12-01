@@ -4,6 +4,7 @@ import { elements } from "./elements.js";
 import { db } from "./firebase-config.js";
 import {
   formatCurrency,
+  valorPrivado,
   getMesAnoChave,
   parseDateString,
   calcularTotalAjustes,
@@ -161,7 +162,7 @@ export function popularModalDetalhesFatura(cartaoId, mesAnoFatura) {
       li.dataset.id = item.id;
       const detailsDiv = document.createElement("div");
       detailsDiv.classList.add("transaction-details");
-      detailsDiv.innerHTML = `<span class="compra-nome">${item.nome}</span><span class="compra-valor">${formatCurrency(item.valor)}</span>`;
+      detailsDiv.innerHTML = `<span class="compra-nome">${item.nome}</span><span class="compra-valor">${valorPrivado(item.valor)}</span>`;
       const actionsDiv = document.createElement("div");
       actionsDiv.classList.add("transaction-actions");
       if (item.frequencia === CONSTS.FREQUENCIA.PARCELADA) {
@@ -190,7 +191,7 @@ export function popularModalDetalhesFatura(cartaoId, mesAnoFatura) {
       li.appendChild(actionsDiv);
     } else if (item.renderType === "ajuste") {
       li.classList.add("ajuste-fatura-item");
-      li.innerHTML = `<div class="transaction-details"><span class="compra-nome">${item.descricao}</span><span class="compra-valor">- ${formatCurrency(item.valor)}</span></div>`;
+      li.innerHTML = `<div class="transaction-details"><span class="compra-nome">${item.descricao}</span><span class="compra-valor">- ${valorPrivado(item.valor)}</span></div>`;
     }
     elements.listaComprasFaturaCartaoUl.appendChild(li);
   });
@@ -240,7 +241,7 @@ export function renderizarListaCartoesCadastrados() {
     li.innerHTML = `
                 <div class="cartao-info" data-id="${cartao.id}" style="cursor:pointer; flex-grow: 1;">
                     <span class="cartao-nome" style="font-weight:bold;">${cartao.nome}</span>
-                    <span class="cartao-vencimento" style="font-size:0.85em; color:#666;">Venc. dia: ${cartao.diaVencimentoFatura} | Total no Mês: <strong>${formatCurrency(totalMes)}</strong></span>
+                    <span class="cartao-vencimento" style="font-size:0.85em; color:#666;">Venc. dia: ${cartao.diaVencimentoFatura} | Total no Mês: <strong>${valorPrivado(totalMes)}</strong></span>
                 </div>
                 <div class="transaction-actions">
                     <button class="btn-add-despesa-cartao" data-id="${cartao.id}" data-nome="${cartao.nome}" title="Adicionar Despesa">➕</button>
@@ -253,7 +254,7 @@ export function renderizarListaCartoesCadastrados() {
   // Linha discreta com o total de todos os cartões no mês (soma dos valores exibidos acima)
   const liTotal = document.createElement("li");
   liTotal.className = "cartoes-total-geral";
-  liTotal.innerHTML = `<span>Total dos cartões no mês: <strong>${formatCurrency(totalTodosCartoes)}</strong></span>`;
+  liTotal.innerHTML = `<span>Total dos cartões no mês: <strong>${valorPrivado(totalTodosCartoes)}</strong></span>`;
   listaUl.appendChild(liTotal);
 }
 
@@ -303,7 +304,7 @@ export function popularModalAjustes(cartaoId, mesAno) {
   } else {
     ajustesDoPeriodo.forEach((ajuste) => {
       const li = document.createElement("li");
-      li.innerHTML = `<span class="ajuste-descricao">${ajuste.descricao}</span><span class="ajuste-valor">- ${formatCurrency(ajuste.valor)}</span><button class="btn-delete-ajuste" data-id="${ajuste.id}" title="Excluir Ajuste">✖</button>`;
+      li.innerHTML = `<span class="ajuste-descricao">${ajuste.descricao}</span><span class="ajuste-valor">- ${valorPrivado(ajuste.valor)}</span><button class="btn-delete-ajuste" data-id="${ajuste.id}" title="Excluir Ajuste">✖</button>`;
       elements.listaAjustesFaturaUl.appendChild(li);
     });
   }
