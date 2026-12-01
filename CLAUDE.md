@@ -21,14 +21,13 @@ A contextualização foi escrita para IAs de chat, em que o usuário copiava e c
 4. Correções são feitas no mesmo branch, quantas vezes forem necessárias.
 5. Quando o usuário aprovar os testes, a IA atualiza `docs/CONTEXTUALIZACAO.md` **no mesmo branch**, para que código e documentação cheguem juntos ao `main` (ver "Manutenção da documentação").
 6. **Somente após a aprovação expressa do usuário**, a IA abre um Pull Request do branch para o `main` e envia o link. **O merge é feito pelo próprio usuário**, clicando em "Merge pull request" no GitHub. A IA nunca faz o merge nem envia alterações diretamente ao `main`. O `main` é a versão publicada (GitHub Pages), usada pelo app instalado no celular e no desktop.
-7. Após o merge, lembrar o usuário de voltar ao `main` no VS Code e fazer Sync/Pull.
 
-Ao final de cada alteração, além da seção "O que mudou", informar o nome do branch e lembrar o usuário de puxar as alterações (Sync/Pull) no VS Code. Se o branch não aparecer na lista do VS Code, orientar a usar Sync ou Fetch antes de trocar de branch.
+Ao final de cada alteração, além da seção "O que mudou", informar o nome do branch. O usuário já domina o fluxo de trabalho: não é preciso lembrá-lo de fazer Sync/Pull, de trocar de branch nem de voltar ao `main` após o merge.
 
 ## Comunicação com o usuário
 
 - Responder sempre em português.
-- O usuário não é programador, mas tem boa noção de lógica e algoritmos. Explicar com clareza todo termo técnico (por exemplo: branch, commit, merge, pull), de preferência com analogias, sem presumir conhecimento prévio.
+- O usuário não é programador, mas tem boa noção de lógica e algoritmos e já domina o fluxo de trabalho do projeto (branch, commit, Pull Request, merge, Sync/Pull e troca de branch no VS Code). Não explicar esses termos nem esses procedimentos. Explicar com clareza apenas os termos de programação fora desse escopo (por exemplo, *race condition* ou *z-index*), de preferência com analogias.
 - Atenção à ambiguidade entre `main` (o branch oficial do projeto) e `main.js` (o arquivo de código): deixar claro de qual se trata.
 
 ## Manutenção da documentação
