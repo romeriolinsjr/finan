@@ -906,6 +906,14 @@ body.modal-aberto {
   border-bottom: 1px solid #eee;
 }
 
+/* Linha discreta com o total de todos os cartões no mês, abaixo da lista */
+#listaCartoesHome li.cartoes-total-geral {
+  justify-content: flex-end;
+  border-bottom: none;
+  font-size: 0.85em;
+  color: #666;
+}
+
 /* Destaque para Orçamentos Fixos (Gerenciamento) */
 #listaOrcamentosHome li.orcamento-item-ordinario {
   background-color: #e1f5fe;
@@ -1239,8 +1247,14 @@ body.modal-aberto {
 
 /* ESTILOS PARA A BARRA DE BUSCA E RESULTADOS */
 .search-container {
-  position: relative; /* Necessário para posicionar o botão de limpar */
   margin-bottom: 20px;
+}
+
+/* Caixa só do campo e do "x": referência de posição do botão de limpar.
+   Antes, a referência era o .search-container, que também contém o botão de busca profunda;
+   quando ele aparecia, o "x" descia para a divisa entre o campo e o botão. */
+.search-input-wrapper {
+  position: relative;
 }
 
 .search-container input {

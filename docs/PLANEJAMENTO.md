@@ -51,3 +51,11 @@ As "Notas técnicas" registram apenas o que já foi conferido no código e as d�
 **Notas técnicas:**
 - A seção fica em `export.js` e hoje mostra os cards "Formação de Ativos" e "Recursos para Amortização", os indicadores (TCP, Índice de Destinação para Amortização) e as legendas gerenciais (ver "Foco em Ativos e Legendas Gerenciais" na contextualização).
 - Qualquer número novo de fluxo mensal deve vir do motor (`obterDadosFinanceirosAgrupados`) e qualquer saldo de conta, de `obterSaldoItemAteMes` (Regra de Ouro 8).
+
+## 6. Olho de ocultar valores em todos os menus
+
+**Pedido:** hoje o botão do olho (*Mostrar/ocultar valores*) esconde apenas os valores do contexto Transações e do Resumo Financeiro da sidebar. Os demais menus (Relatórios, Patrimônio, Orçamentos, Cartões de crédito, Despesas de terceiros, Ciclos dos cartões), as faturas e os extratos continuam mostrando os valores. Decisão: com o olho fechado, nenhum valor fica à vista em nenhum menu. O PDF não é afetado.
+
+**Notas técnicas:**
+- A ocultação é feita só pelo CSS, a partir da classe `.values-hidden` no `body` (regras no início do `style.css`, com o placeholder "R$ ●●●●●●" sobreposto ao valor transparente). Cada tela monta os valores com marcação própria, então será preciso mapear tela a tela os elementos que exibem valores.
+- Fazer como tarefa separada, com teste em cada tela, no computador e no celular.
