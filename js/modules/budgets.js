@@ -3,7 +3,7 @@ import { state } from "./state.js";
 import { elements } from "./elements.js";
 import { db } from "./firebase-config.js";
 import {
-  formatCurrency,
+  valorPrivado,
   getMesAnoChave,
   isOrcamentoFechado,
   registrarUltimaAlteracao,
@@ -54,7 +54,7 @@ export function renderizarListaOrcamentos() {
     li.innerHTML = `
                 <div class="orcamento-info">
                     <span class="orcamento-nome">${orcamento.nome}</span>
-                    <span class="orcamento-detalhes">${formatCurrency(orcamento.valor)} - Dia ${orcamento.dia}</span>
+                    <span class="orcamento-detalhes">${valorPrivado(orcamento.valor)} - Dia ${orcamento.dia}</span>
                 </div>
                 <div class="transaction-actions">
                     <button class="btn-edit-orcamento" data-id="${orcamento.id}" title="Editar Orçamento">✎</button>
@@ -111,9 +111,9 @@ export function abrirModalDetalhesOrcamento(
     0,
   );
   elements.orcamentoDetalhesTitulo.textContent = `Detalhes: ${orcamento.nome}`;
-  elements.orcamentoDetalhesTotal.textContent = formatCurrency(orcamento.valor);
-  elements.orcamentoDetalhesGasto.textContent = formatCurrency(totalGasto);
-  elements.orcamentoDetalhesRestante.textContent = formatCurrency(
+  elements.orcamentoDetalhesTotal.innerHTML = valorPrivado(orcamento.valor);
+  elements.orcamentoDetalhesGasto.innerHTML = valorPrivado(totalGasto);
+  elements.orcamentoDetalhesRestante.innerHTML = valorPrivado(
     orcamento.valor - totalGasto,
   );
   elements.orcamentoDetalhesRestante.style.color =
@@ -125,7 +125,7 @@ export function abrirModalDetalhesOrcamento(
   else {
     gastosVinculados.forEach((gasto) => {
       const li = document.createElement("li");
-      li.innerHTML = `<span>${gasto.nome}</span><span>${formatCurrency(gasto.valor)}</span>`;
+      li.innerHTML = `<span>${gasto.nome}</span><span>${valorPrivado(gasto.valor)}</span>`;
       elements.listaGastosOrcamento.appendChild(li);
     });
   }
@@ -486,8 +486,8 @@ export function abrirModalAjustarSaldoOrcamento(orcamentoId, mesAno) {
   elements.ajusteSaldoOrcamentoId.value = orcamentoId;
   elements.ajusteSaldoMesAno.value = mesAno;
   elements.tituloModalAjustarSaldo.textContent = `Ajustar Saldo: ${orcamento.nome}`;
-  elements.gastoAtualOrcamentoAjuste.textContent = formatCurrency(gastoAtual);
-  elements.previstoAtualOrcamentoAjuste.textContent = formatCurrency(
+  elements.gastoAtualOrcamentoAjuste.innerHTML = valorPrivado(gastoAtual);
+  elements.previstoAtualOrcamentoAjuste.innerHTML = valorPrivado(
     orcamento.valor,
   );
 

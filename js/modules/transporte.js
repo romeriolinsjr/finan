@@ -8,7 +8,7 @@ import { state } from "./state.js";
 import { elements } from "./elements.js";
 import { db } from "./firebase-config.js";
 import {
-  formatCurrency,
+  valorPrivado,
   getMesAnoChave,
   parseDateString,
   registrarUltimaAlteracao,
@@ -94,13 +94,13 @@ export function abrirModalTransporteSaldo(mesAnoOrigem, callbackAbrir) {
     : "Transporte de saldo";
   elements.textoMesesTransporte.textContent = `De ${nomeDoMesComAno(mesAnoOrigem)} para ${nomeDoMesComAno(mesAnoDestino)}`;
   elements.rotuloSaldoMesOrigemTransporte.textContent = `Saldo do mês de ${nomeDoMes(mesAnoOrigem)}:`;
-  elements.saldoMesOrigemTransporte.textContent = formatCurrency(
+  elements.saldoMesOrigemTransporte.innerHTML = valorPrivado(
     dados.saldoFinal,
   );
 
   if (envioAtual) {
     elements.linhaTransporteAtual.style.display = "flex";
-    elements.valorTransporteAtual.textContent = `${formatCurrency(envioAtual.valor)} (${envioAtual.sentido === "deficit" ? "déficit" : "sobra"})`;
+    elements.valorTransporteAtual.innerHTML = `${valorPrivado(envioAtual.valor)} (${envioAtual.sentido === "deficit" ? "déficit" : "sobra"})`;
   } else {
     elements.linhaTransporteAtual.style.display = "none";
     elements.valorTransporteAtual.textContent = "";

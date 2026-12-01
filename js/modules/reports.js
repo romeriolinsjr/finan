@@ -2,7 +2,7 @@ import { CONSTS } from "./constants.js";
 import { state } from "./state.js";
 import { elements } from "./elements.js";
 import {
-  formatCurrency,
+  valorPrivado,
   getMesAnoChave,
   isOrcamentoFechado,
   arredondarCentavos,
@@ -287,21 +287,21 @@ export function popularModalRelatorio(date) {
   );
   const linhaTransporteRelatorio = (doc, efeito) =>
     doc
-      ? `<div class="relatorio-item"><span>${doc.nome}</span><strong style="color: #34495e;">${efeito >= 0 ? "+ " : "- "}${formatCurrency(Math.abs(efeito))}</strong></div>`
+      ? `<div class="relatorio-item"><span>${doc.nome}</span><strong style="color: #34495e;">${efeito >= 0 ? "+ " : "- "}${valorPrivado(Math.abs(efeito))}</strong></div>`
       : "";
 
   // --- RENDERIZAÇÃO: RESUMO GERAL ---
   document.getElementById("relatorio-secao-resumo").innerHTML =
     `<section class="relatorio-secao"><h3>Resumo Geral</h3><div class="relatorio-grid">
     ${linhaTransporteRelatorio(transporteRecebidoDoMes, dados.transporteRecebido)}
-    <div class="relatorio-item"><span>Receitas Totais</span><strong class="valor-receita">${formatCurrency(dados.totalReceitas)}</strong></div>
-    <div class="relatorio-item"><span>Resgates</span><strong style="color: #9b59b6;">${formatCurrency(dados.totalResgates)}</strong></div>
-    <div class="relatorio-item"><span>Despesas Totais</span><strong class="valor-despesa">${formatCurrency(dados.despesasTotaisLiquidas)}</strong></div>
-    <div class="relatorio-item"><span>Aportes</span><strong style="color: #3498db;">${formatCurrency(dados.totalAportesGeral)}</strong></div>
-    <div class="relatorio-item"><span>Amortizações</span><strong style="color: #008080;">${formatCurrency(dados.totalAmortizacoes)}</strong></div>
+    <div class="relatorio-item"><span>Receitas Totais</span><strong class="valor-receita">${valorPrivado(dados.totalReceitas)}</strong></div>
+    <div class="relatorio-item"><span>Resgates</span><strong style="color: #9b59b6;">${valorPrivado(dados.totalResgates)}</strong></div>
+    <div class="relatorio-item"><span>Despesas Totais</span><strong class="valor-despesa">${valorPrivado(dados.despesasTotaisLiquidas)}</strong></div>
+    <div class="relatorio-item"><span>Aportes</span><strong style="color: #3498db;">${valorPrivado(dados.totalAportesGeral)}</strong></div>
+    <div class="relatorio-item"><span>Amortizações</span><strong style="color: #008080;">${valorPrivado(dados.totalAmortizacoes)}</strong></div>
     ${linhaTransporteRelatorio(transporteEnviadoDoMes, -dados.transporteEnviado)}
-    <div class="relatorio-item"><span>Saldo Final</span><strong style="color:${corDoSaldo(dados.saldoFinal)}">${formatCurrency(dados.saldoFinal)}</strong></div>
-    <div class="relatorio-item"><span>Saldo Real</span><strong style="color:${corDoSaldo(dados.saldoReal)}">${formatCurrency(dados.saldoReal)}</strong></div>
+    <div class="relatorio-item"><span>Saldo Final</span><strong style="color:${corDoSaldo(dados.saldoFinal)}">${valorPrivado(dados.saldoFinal)}</strong></div>
+    <div class="relatorio-item"><span>Saldo Real</span><strong style="color:${corDoSaldo(dados.saldoReal)}">${valorPrivado(dados.saldoReal)}</strong></div>
   </div></section>`;
 
   // --- RENDERIZAÇÃO: ANÁLISE DE PATRIMÔNIO ---
@@ -312,22 +312,22 @@ export function popularModalRelatorio(date) {
         <div class="relatorio-sub-secao">
           <h4>Aportes</h4>
           <div class="relatorio-item-analise clicavel" data-tipo-patrimonio="aporte-ativo">
-            <span>Formação de Ativos</span> <strong>${formatCurrency(dados.totalAportesAtivos)}</strong>
+            <span>Formação de Ativos</span> <strong>${valorPrivado(dados.totalAportesAtivos)}</strong>
           </div>
           <div class="relatorio-item-analise clicavel" data-tipo-patrimonio="aporte-passivo">
-            <span>Recursos para Amortização</span> <strong>${formatCurrency(dados.totalAportesReducao)}</strong>
+            <span>Recursos para Amortização</span> <strong>${valorPrivado(dados.totalAportesReducao)}</strong>
           </div>
           <div class="relatorio-item-analise" style="font-weight: bold; margin-top: 15px; border-left-color: #3498db;">
-            <span>Total Aportado</span> <strong>${formatCurrency(dados.totalAportesGeral)}</strong>
+            <span>Total Aportado</span> <strong>${valorPrivado(dados.totalAportesGeral)}</strong>
           </div>
         </div>
         <div class="relatorio-sub-secao">
           <h4>Resgates e Performance</h4>
           <div class="relatorio-item-analise clicavel" data-tipo-patrimonio="resgate">
-            <span>Total Resgatado</span> <strong>${formatCurrency(dados.totalResgates)}</strong>
+            <span>Total Resgatado</span> <strong>${valorPrivado(dados.totalResgates)}</strong>
           </div>
           <div class="relatorio-item-analise" style="font-weight: bold; margin-top: 15px; border-left-color: #27ae60;">
-            <span>Investimento Líquido</span> <strong>${formatCurrency(dados.investimentoLiquido)}</strong>
+            <span>Investimento Líquido</span> <strong>${valorPrivado(dados.investimentoLiquido)}</strong>
           </div>
           <div class="relatorio-item-analise" style="font-weight: bold; border-left-color: #f1c40f;">
             <span>Taxa de Investimento Líquido</span> <strong>${formatarPercentual(dados.taxaInvestimento)}</strong>
@@ -376,7 +376,7 @@ export function popularModalRelatorio(date) {
 
   const avisoParcelasCard =
     qtdTerminando > 0
-      ? `<small style="color: #27ae60; font-size: 0.75em; font-weight: 600; margin-top: 3px; display: block;">🏁 ${qtdTerminando} ${qtdTerminando === 1 ? "compra encerra" : "compras encerram"} este mês (${formatCurrency(valorTerminando)})</small>`
+      ? `<small style="color: #27ae60; font-size: 0.75em; font-weight: 600; margin-top: 3px; display: block;">🏁 ${qtdTerminando} ${qtdTerminando === 1 ? "compra encerra" : "compras encerram"} este mês (${valorPrivado(valorTerminando)})</small>`
       : "";
 
   // NOVO: Identifica despesas ordinárias parceladas que encerram neste mês (última parcela)
@@ -395,7 +395,7 @@ export function popularModalRelatorio(date) {
 
   const avisoParcelasOrd =
     qtdTerminandoOrd > 0
-      ? `<small style="color: #27ae60; font-size: 0.75em; font-weight: 600; margin-top: 3px; display: block;">🏁 ${qtdTerminandoOrd} ${qtdTerminandoOrd === 1 ? "despesa encerra" : "despesas encerram"} este mês (${formatCurrency(valorTerminandoOrd)})</small>`
+      ? `<small style="color: #27ae60; font-size: 0.75em; font-weight: 600; margin-top: 3px; display: block;">🏁 ${qtdTerminandoOrd} ${qtdTerminandoOrd === 1 ? "despesa encerra" : "despesas encerram"} este mês (${valorPrivado(valorTerminandoOrd)})</small>`
       : "";
 
   const analiseDespesasHTML = `
@@ -405,39 +405,39 @@ export function popularModalRelatorio(date) {
         <div class="relatorio-sub-secao">
           <h4>Ordinárias</h4>
           <div class="relatorio-item-analise clicavel" data-cat="${CONSTS.CATEGORIA_DESPESA.ORDINARIA}" data-freq="${CONSTS.FREQUENCIA.UNICA}">
-            <span>Únicas</span> <strong>${formatCurrency(subtotaisOrd.unica)}</strong>
+            <span>Únicas</span> <strong>${valorPrivado(subtotaisOrd.unica)}</strong>
           </div>
           <div class="relatorio-item-analise clicavel" data-cat="${CONSTS.CATEGORIA_DESPESA.ORDINARIA}" data-freq="${CONSTS.FREQUENCIA.RECORRENTE}">
-            <span>Recorrentes</span> <strong>${formatCurrency(subtotaisOrd.recorrente)}</strong>
+            <span>Recorrentes</span> <strong>${valorPrivado(subtotaisOrd.recorrente)}</strong>
           </div>
           <div class="relatorio-item-analise clicavel" data-cat="${CONSTS.CATEGORIA_DESPESA.ORDINARIA}" data-freq="${CONSTS.FREQUENCIA.PARCELADA}">
             <div style="display: flex; flex-direction: column;">
               <span>Parceladas</span>
               ${avisoParcelasOrd}
             </div>
-            <strong>${formatCurrency(subtotaisOrd.parcelada)}</strong>
+            <strong>${valorPrivado(subtotaisOrd.parcelada)}</strong>
           </div>
           <div class="relatorio-item-analise" style="font-weight: bold; margin-top: 15px; border-left-color: #3498db;">
-            <span>Total</span> <strong>${formatCurrency(dados.totalGastoRealOrdinario)}</strong>
+            <span>Total</span> <strong>${valorPrivado(dados.totalGastoRealOrdinario)}</strong>
           </div>
         </div>
         <div class="relatorio-sub-secao">
           <h4>Cartão de Crédito</h4>
           <div class="relatorio-item-analise clicavel" data-cat="${CONSTS.CATEGORIA_DESPESA.CARTAO_CREDITO}" data-freq="${CONSTS.FREQUENCIA.UNICA}">
-            <span>Únicas</span> <strong>${formatCurrency(subtotaisCartao.unica)}</strong>
+            <span>Únicas</span> <strong>${valorPrivado(subtotaisCartao.unica)}</strong>
           </div>
           <div class="relatorio-item-analise clicavel" data-cat="${CONSTS.CATEGORIA_DESPESA.CARTAO_CREDITO}" data-freq="${CONSTS.FREQUENCIA.RECORRENTE}">
-            <span>Recorrentes</span> <strong>${formatCurrency(subtotaisCartao.recorrente)}</strong>
+            <span>Recorrentes</span> <strong>${valorPrivado(subtotaisCartao.recorrente)}</strong>
           </div>
           <div class="relatorio-item-analise clicavel" data-cat="${CONSTS.CATEGORIA_DESPESA.CARTAO_CREDITO}" data-freq="${CONSTS.FREQUENCIA.PARCELADA}">
             <div style="display: flex; flex-direction: column;">
               <span>Parceladas</span>
               ${avisoParcelasCard}
             </div>
-            <strong>${formatCurrency(subtotaisCartao.parcelada)}</strong>
+            <strong>${valorPrivado(subtotaisCartao.parcelada)}</strong>
           </div>
           <div class="relatorio-item-analise" style="font-weight: bold; margin-top: 15px; border-left-color: #3498db;">
-            <span>Total</span> <strong>${formatCurrency(dados.totalGastoRealCartao)}</strong>
+            <span>Total</span> <strong>${valorPrivado(dados.totalGastoRealCartao)}</strong>
           </div>
         </div>
       </div>
@@ -484,7 +484,7 @@ export function popularModalRelatorio(date) {
     }
 
     const saldoLinha = arredondarCentavos(orc.valor - gastoNoOrc);
-    orcamentosHTML += `<div class="relatorio-orcamento-item clicavel ${classeExtra}" ${estiloItem} data-orcamento-id="${orc.id}"><span>${orc.nome}</span><div class="orcamento-valores"><small>Previsto: ${formatCurrency(orc.valor)}</small><small>Gasto: ${formatCurrency(gastoNoOrc)}</small><strong style="color:${corDoSaldo(saldoLinha)}">Saldo: ${formatCurrency(saldoLinha)}</strong></div></div>`;
+    orcamentosHTML += `<div class="relatorio-orcamento-item clicavel ${classeExtra}" ${estiloItem} data-orcamento-id="${orc.id}"><span>${orc.nome}</span><div class="orcamento-valores"><small>Previsto: ${valorPrivado(orc.valor)}</small><small>Gasto: ${valorPrivado(gastoNoOrc)}</small><strong style="color:${corDoSaldo(saldoLinha)}">Saldo: ${valorPrivado(saldoLinha)}</strong></div></div>`;
   });
 
   const saldoNosCartoes = arredondarCentavos(
@@ -495,7 +495,7 @@ export function popularModalRelatorio(date) {
   );
 
   document.getElementById("relatorio-secao-analise-orcamentos").innerHTML =
-    `<section class="relatorio-secao"><h3>Análise de Orçamentos</h3><div class="relatorio-orcamento-lista">${orcamentosHTML}</div><div class="relatorio-orcamento-total"><span>TOTAIS</span><div class="orcamento-valores"><small>Previsto: ${formatCurrency(dados.totalPrevistoOrcamentos)}</small><small>Gasto: ${formatCurrency(dados.totalGastoRealOrcamentos)}</small><strong style="color:${corDoSaldo(saldoNosCartoes)}">Saldo nos cartões: ${formatCurrency(saldoNosCartoes)}</strong><strong style="color:${corDoSaldo(saldoTotalOrcamentos)}">Saldo total: ${formatCurrency(saldoTotalOrcamentos)}</strong></div></div></section>`;
+    `<section class="relatorio-secao"><h3>Análise de Orçamentos</h3><div class="relatorio-orcamento-lista">${orcamentosHTML}</div><div class="relatorio-orcamento-total"><span>TOTAIS</span><div class="orcamento-valores"><small>Previsto: ${valorPrivado(dados.totalPrevistoOrcamentos)}</small><small>Gasto: ${valorPrivado(dados.totalGastoRealOrcamentos)}</small><strong style="color:${corDoSaldo(saldoNosCartoes)}">Saldo nos cartões: ${valorPrivado(saldoNosCartoes)}</strong><strong style="color:${corDoSaldo(saldoTotalOrcamentos)}">Saldo total: ${valorPrivado(saldoTotalOrcamentos)}</strong></div></div></section>`;
 }
 
 export function abrirDetalhesFiltroRelatorio(
@@ -599,7 +599,7 @@ export function abrirDetalhesFiltroRelatorio(
           <span style="color:#27ae60; font-weight:600; font-size:0.85em;">
             🏁 ${finalizando.length} ${finalizando.length === 1 ? rotuloUma : rotuloVarias} este mês
           </span>
-          <strong style="color:#27ae60; font-size:0.9em;">Liberando ${formatCurrency(totalLiberado)}</strong>
+          <strong style="color:#27ae60; font-size:0.9em;">Liberando ${valorPrivado(totalLiberado)}</strong>
         `;
         elements.listaDetalhesFiltroRelatorioUl.appendChild(liBanner);
       }
@@ -624,7 +624,7 @@ export function abrirDetalhesFiltroRelatorio(
           <span>${item.nome}</span>
           ${tagFinaliza}
         </div>
-        <strong>${formatCurrency(item.valor)}</strong>`;
+        <strong>${valorPrivado(item.valor)}</strong>`;
       elements.listaDetalhesFiltroRelatorioUl.appendChild(li);
     });
   }

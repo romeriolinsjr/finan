@@ -2,7 +2,7 @@ import { state } from "./state.js";
 import { elements } from "./elements.js";
 import { db } from "./firebase-config.js";
 import {
-  formatCurrency,
+  valorPrivado,
   registrarUltimaAlteracao,
 } from "./utils.js";
 
@@ -217,14 +217,14 @@ function construirHTMLCiclo(ciclo, index, totalCiclos) {
   const difP = totalCicloAteAgora - previstoAteHoje;
   const statusM =
     totalCicloAteAgora > previstoAteHoje
-      ? `<span style="color:#e74c3c">acima do previsto (${formatCurrency(Math.abs(difP))})</span>`
-      : `<span style="color:#27ae60">dentro do limite (${formatCurrency(Math.abs(difP))} de folga)</span>`;
+      ? `<span style="color:#e74c3c">acima do previsto (${valorPrivado(Math.abs(difP))})</span>`
+      : `<span style="color:#27ae60">dentro do limite (${valorPrivado(Math.abs(difP))} de folga)</span>`;
 
   const infoImpactoHTML = `
     <div class="tracker-impact-box" style="background: #fdfefe; border: 1px solid #e0e0e0; border-left: 5px solid #3498db; padding: 12px; margin-bottom: 20px; border-radius: 6px; font-size: 0.95em; line-height: 1.5;">
       • ${statusDiaTexto}<br>
-      • A previsão de gastos até hoje é de <strong>${formatCurrency(previstoAteHoje)}</strong> (${((previstoAteHoje / (ciclo.metaTotal || 1)) * 100).toFixed(1)}%).<br>
-      • Seu gasto real até hoje é de <strong>${formatCurrency(totalCicloAteAgora)}</strong> (${pctMensal}%).<br>
+      • A previsão de gastos até hoje é de <strong>${valorPrivado(previstoAteHoje)}</strong> (${((previstoAteHoje / (ciclo.metaTotal || 1)) * 100).toFixed(1)}%).<br>
+      • Seu gasto real até hoje é de <strong>${valorPrivado(totalCicloAteAgora)}</strong> (${pctMensal}%).<br>
       • Você está ${statusM}.
     </div>
   `;
@@ -239,8 +239,8 @@ function construirHTMLCiclo(ciclo, index, totalCiclos) {
         <small>${dataInic.toLocaleDateString("pt-BR")} até ${dataFim.toLocaleDateString("pt-BR")} (${totalDias} dias)</small>
       </div>
       <div class="tracker-header-meta">
-        <span class="meta-label">Meta: ${formatCurrency(ciclo.metaTotal)}</span><br>
-        <small>${formatCurrency(metaDiaria)}/dia | ${formatCurrency(metaDiaria * 7)}/sem</small>
+        <span class="meta-label">Meta: ${valorPrivado(ciclo.metaTotal)}</span><br>
+        <small>${valorPrivado(metaDiaria)}/dia | ${valorPrivado(metaDiaria * 7)}/sem</small>
       </div>
     </div>
     ${infoImpactoHTML}
@@ -277,12 +277,12 @@ function construirHTMLCiclo(ciclo, index, totalCiclos) {
               <span style="font-weight: bold; ${eAS ? "color: #3498db;" : ""}">${s.nome}${eAS ? " (ATUAL)" : ""}</span>
               <span style="font-weight: bold;">${pS}%</span>
             </div>
-            <div class="week-value" style="font-size: 1.1em; font-weight: 600; margin-bottom: 8px;">${formatCurrency(s.valor)}</div>
+            <div class="week-value" style="font-size: 1.1em; font-weight: 600; margin-bottom: 8px;">${valorPrivado(s.valor)}</div>
             ${hT}
             <div class="progress-bar-container" style="height: 8px; background: #e9ecef; border-radius: 4px; overflow: hidden; margin-bottom: 5px;">
               <div class="progress-bar-fill ${s.statusClass}" style="width: ${Math.min(pS, 100)}%; height: 100%;"></div>
             </div>
-            <div class="week-footer" style="font-size: 0.75em; color: #95a5a6; text-align: right;">Meta: ${formatCurrency(s.limite)}</div>
+            <div class="week-footer" style="font-size: 0.75em; color: #95a5a6; text-align: right;">Meta: ${valorPrivado(s.limite)}</div>
           </div>`;
         })
         .join("")}
@@ -293,7 +293,7 @@ function construirHTMLCiclo(ciclo, index, totalCiclos) {
       </div>
       <div class="tracker-item-row" style="background:#f1f2f6; border-left:4px solid #34495e; margin-bottom: 15px;">
         <span>VALOR INICIAL (Parcelas Antigas/Fixos)</span>
-        <strong>${formatCurrency(valorBaseDoCiclo)}</strong>
+        <strong>${valorPrivado(valorBaseDoCiclo)}</strong>
       </div>
       <div id="lista-itens-ciclo-${ciclo.id}">
         ${transacoesDoCiclo
@@ -302,7 +302,7 @@ function construirHTMLCiclo(ciclo, index, totalCiclos) {
           <div class="tracker-item-row">
             <span>${t.nome}</span>
             <div class="tracker-item-actions">
-              <strong>${formatCurrency(t.valor)}</strong>
+              <strong>${valorPrivado(t.valor)}</strong>
               ${totalCiclos > 1 ? `<button class="btn-transfer" data-trans-id="${t.id}" data-current-ciclo="${ciclo.id}" title="Mover para outro ciclo">⇄</button>` : ""}
               <button class="btn-remove-item-tracker" data-trans-id="${t.id}" title="Remover apenas deste acompanhamento">✖</button>
             </div>

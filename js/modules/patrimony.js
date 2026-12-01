@@ -3,7 +3,7 @@ import { CONSTS } from "./constants.js";
 import { elements } from "./elements.js";
 import { db } from "./firebase-config.js";
 import {
-  formatCurrency,
+  valorPrivado,
   registrarUltimaAlteracao,
   getMesAnoChave,
 } from "./utils.js";
@@ -269,7 +269,7 @@ export function renderizarListaPatrimonioHierarquica(
             <li class="patrimonio-item-row" style="${ehEncerradaNesteMes ? "background-color: #f8f9fa; opacity: 0.8;" : ""}">
               <div class="patrimonio-info" data-id="${sub.id}">
                 <span class="patrimonio-item-nome">${sub.nome}${tagEncerrada}</span>
-                <span class="patrimonio-item-valor">${formatCurrency(saldoReal)}</span>
+                <span class="patrimonio-item-valor">${valorPrivado(saldoReal)}</span>
               </div>
               <div class="patrimonio-item-actions-wrapper">
                 ${botoesOperacionais}
@@ -284,7 +284,7 @@ export function renderizarListaPatrimonioHierarquica(
         liCat.innerHTML = `
           <div class="patrimonio-category-info">
             <span class="patrimonio-category-nome">📂 ${cat.nome}</span> 
-            <span class="patrimonio-category-valor">${formatCurrency(totalCategoria)}</span>
+            <span class="patrimonio-category-valor">${valorPrivado(totalCategoria)}</span>
           </div>
           <div class="transaction-actions">
             <button class="btn-move-pat-cat" data-id="${cat.id}" data-dir="up" title="Mover para cima">▲</button>
@@ -305,7 +305,7 @@ export function renderizarListaPatrimonioHierarquica(
       const headerSecao = document.createElement("li");
       headerSecao.className = "patrimonio-section-header";
       headerSecao.style.backgroundColor = corDestaque;
-      headerSecao.innerHTML = `<span>${tituloSecao}</span> <span>${formatCurrency(totalSecao)}</span>`;
+      headerSecao.innerHTML = `<span>${tituloSecao}</span> <span>${valorPrivado(totalSecao)}</span>`;
 
       targetUl.appendChild(headerSecao);
       targetUl.appendChild(secaoFragmento);
@@ -328,7 +328,7 @@ export function renderizarListaPatrimonioHierarquica(
 
   const elementoExibicao = isHome ? elements.valorPatrimonioLiquidoHome : null;
   if (elementoExibicao)
-    elementoExibicao.textContent = formatCurrency(totalGeralCalculo);
+    elementoExibicao.innerHTML = valorPrivado(totalGeralCalculo);
 }
 
 // --- CATEGORIAS ---
@@ -604,7 +604,7 @@ export function abrirHistoricoPatrimonio(id, callbackAbrir) {
         "display:flex; flex-direction:column; gap:3px; padding:12px 14px; border-bottom: 2px solid #eee; background:#f8f9fa; border-left: 5px solid #bdc3c7; border-radius: 4px; margin-bottom: 8px;";
       liInicial.innerHTML = `
         <span style="font-size:0.75em; color:#7f8c8d; font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">${labelAbertura}</span>
-        <strong style="font-size:1.25em; color:#2c3e50;">${formatCurrency(saldoAbertura)}</strong>`;
+        <strong style="font-size:1.25em; color:#2c3e50;">${valorPrivado(saldoAbertura)}</strong>`;
       elements.listaHistoricoPatrimonioUl.appendChild(liInicial);
 
       // Data civil de hoje (local), para identificar operações agendadas e o Saldo Real
@@ -683,10 +683,10 @@ export function abrirHistoricoPatrimonio(id, callbackAbrir) {
           li.innerHTML = `
             <div style="display:flex; flex-direction:column; flex-grow: 1;">
               <span style="font-size:0.8em; color:#7f8c8d;">${dataFmt} - ${op.toUpperCase()}${tagAgendada}</span>
-              <small style="color:#95a5a6;">Saldo: ${formatCurrency(saldoCorrente)}</small>
+              <small style="color:#95a5a6;">Saldo: ${valorPrivado(saldoCorrente)}</small>
             </div>
             <div style="display:flex; align-items:center; gap:5px;">
-              <span style="color:${cor}; font-weight:bold; display:block; text-align:right;">${sinal} ${formatCurrency(v)}</span>
+              <span style="color:${cor}; font-weight:bold; display:block; text-align:right;">${sinal} ${valorPrivado(v)}</span>
               ${btnExcluirAjuste}
             </div>`;
           elements.listaHistoricoPatrimonioUl.appendChild(li);
@@ -710,14 +710,14 @@ export function abrirHistoricoPatrimonio(id, callbackAbrir) {
             htmlTotais += `
               <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.9em;">
                 <span style="color:#27ae60; font-weight:500;">⊕ Total Aportado:</span>
-                <strong style="color:#27ae60;">+ ${formatCurrency(totalAportesMes)}</strong>
+                <strong style="color:#27ae60;">+ ${valorPrivado(totalAportesMes)}</strong>
               </div>`;
           }
           if (totalResgatesMes > 0) {
             htmlTotais += `
               <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.9em;">
                 <span style="color:#e74c3c; font-weight:500;">⊖ Total Resgatado:</span>
-                <strong style="color:#e74c3c;">- ${formatCurrency(totalResgatesMes)}</strong>
+                <strong style="color:#e74c3c;">- ${valorPrivado(totalResgatesMes)}</strong>
               </div>`;
           }
           if (totalAjustesMes !== 0) {
@@ -725,14 +725,14 @@ export function abrirHistoricoPatrimonio(id, callbackAbrir) {
             htmlTotais += `
               <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.9em;">
                 <span style="color:#3498db; font-weight:500;">≈ Total de Ajustes:</span>
-                <strong style="color:#3498db;">${sinalAj} ${formatCurrency(totalAjustesMes)}</strong>
+                <strong style="color:#3498db;">${sinalAj} ${valorPrivado(totalAjustesMes)}</strong>
               </div>`;
           }
           if (totalAmortizacoesMes > 0) {
             htmlTotais += `
               <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.9em;">
                 <span style="color:#008080; font-weight:500;">↓ Total Amortizado:</span>
-                <strong style="color:#008080;">- ${formatCurrency(totalAmortizacoesMes)}</strong>
+                <strong style="color:#008080;">- ${valorPrivado(totalAmortizacoesMes)}</strong>
               </div>`;
           }
 
@@ -753,7 +753,7 @@ export function abrirHistoricoPatrimonio(id, callbackAbrir) {
       );
       const linhaSaldoReal =
         Math.abs(saldoRealHoje - saldoFinalMes) >= 0.005
-          ? `<span style="font-size:0.8em; color:#bdc3c7; margin-top:2px;">Saldo real hoje: <strong style="color:#ffffff;">${formatCurrency(saldoRealHoje)}</strong></span>`
+          ? `<span style="font-size:0.8em; color:#bdc3c7; margin-top:2px;">Saldo real hoje: <strong style="color:#ffffff;">${valorPrivado(saldoRealHoje)}</strong></span>`
           : "";
 
       const liFinal = document.createElement("li");
@@ -761,7 +761,7 @@ export function abrirHistoricoPatrimonio(id, callbackAbrir) {
         "display:flex; flex-direction:column; gap:3px; padding:12px 14px; margin-top:10px; background:#2c3e50; color:white; border-radius:6px; box-shadow: 0 2px 6px rgba(0,0,0,0.1);";
       liFinal.innerHTML = `
         <span style="font-size:0.75em; color:#bdc3c7; font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">FECHAMENTO DO MÊS</span>
-        <strong style="font-size:1.35em; color:#ffffff; font-weight:bold;">${formatCurrency(saldoFinalMes)}</strong>
+        <strong style="font-size:1.35em; color:#ffffff; font-weight:bold;">${valorPrivado(saldoFinalMes)}</strong>
         ${linhaSaldoReal}`;
       elements.listaHistoricoPatrimonioUl.appendChild(liFinal);
     },

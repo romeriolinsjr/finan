@@ -221,6 +221,25 @@ body.modal-aberto {
   color: #333 !important;
 }
 
+/* Olho fechado nos demais menus (fora da lista de Transações e do Resumo Financeiro, que têm as regras acima):
+   cada valor montado pela função valorPrivado (utils.js) tem duas partes, o valor real e o placeholder "R$ ●●●●●●".
+   Com o olho aberto, só o valor real aparece; com o olho fechado, o valor real some e o placeholder ocupa o lugar dele,
+   na mesma cor (herdada). Não há sobreposição nem corte: o placeholder é texto comum, no fluxo da linha.
+   Esta redação substitui a anterior, que cortava as bolinhas na largura do valor e deixava a última pela metade. */
+.valor-privado .valor-oculto {
+  display: none;
+}
+
+.values-hidden .valor-privado .valor-real {
+  display: none;
+}
+
+.values-hidden .valor-privado .valor-oculto {
+  display: inline;
+  white-space: nowrap;
+  user-select: none;
+}
+
 #currentMonthDisplay {
   font-size: 1.25em;
   font-weight: 600;

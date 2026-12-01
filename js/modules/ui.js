@@ -3,6 +3,7 @@ import { state } from "./state.js";
 import { elements } from "./elements.js";
 import {
   formatCurrency,
+  valorPrivado,
   getMesAnoChave,
   parseDateString,
   calcularTotalAjustes,
@@ -1061,7 +1062,7 @@ export function abrirModalDetalhesSerie(serieId, callbackAbrir) {
     const nomeMes = new Date(ano, mes - 1).toLocaleString("pt-BR", {
       month: "long",
     });
-    li.innerHTML = `<span class="parcela-nome">${t.nome} <small style="color:#777;">- ${nomeMes}/${ano}</small></span><span class="parcela-valor">${formatCurrency(t.valor)}</span>`;
+    li.innerHTML = `<span class="parcela-nome">${t.nome} <small style="color:#777;">- ${nomeMes}/${ano}</small></span><span class="parcela-valor">${valorPrivado(t.valor)}</span>`;
     elements.listaDetalhesSerieUl.appendChild(li);
   });
   callbackAbrir(elements.modalDetalhesSerie);

@@ -3,7 +3,7 @@ import { state } from "./state.js";
 import { elements } from "./elements.js";
 import { db } from "./firebase-config.js";
 import {
-  formatCurrency,
+  valorPrivado,
   getMesAnoChave,
   registrarUltimaAlteracao,
 } from "./utils.js";
@@ -55,16 +55,16 @@ export function renderizarDividasDoMes() {
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; background: #f8f9fa; padding: 15px; border-radius: 8px; border: 1px solid #dee2e6;">
             <div>
                 <p style="margin: 0; color: #7f8c8d; font-size: 0.85em;">Total no Mês:</p>
-                <strong style="font-size: 1.2em; color: #2c3e50;">${formatCurrency(totalGeral)}</strong>
+                <strong style="font-size: 1.2em; color: #2c3e50;">${valorPrivado(totalGeral)}</strong>
             </div>
             <div>
                 <p style="margin: 0; color: #e74c3c; font-size: 0.85em;">Falta Receber:</p>
-                <strong style="font-size: 1.2em; color: #e74c3c;">${formatCurrency(totalFaltaReceber)}</strong>
+                <strong style="font-size: 1.2em; color: #e74c3c;">${valorPrivado(totalFaltaReceber)}</strong>
             </div>
             <div style="grid-column: span 2; margin-top: 10px; border-top: 1px solid #eee; padding-top: 10px;">
                 <p style="margin-bottom: 5px; font-weight: bold; font-size: 0.9em;">Detalhamento:</p>
                 <ul style="list-style: none; padding: 0; margin: 0; font-size: 0.9em; color: #34495e;">
-                    ${totalOrdinarias > 0 ? `<li>• Ordinárias (PIX/Dinheiro): ${formatCurrency(totalOrdinarias)}</li>` : ""}
+                    ${totalOrdinarias > 0 ? `<li>• Ordinárias (PIX/Dinheiro): ${valorPrivado(totalOrdinarias)}</li>` : ""}
                     ${Object.values(totaisPorCartao)
                       .sort(
                         (a, b) =>
@@ -72,7 +72,7 @@ export function renderizarDividasDoMes() {
                       )
                       .map(
                         (c) =>
-                          `<li>• ${c.nome}: ${formatCurrency(c.valor)}</li>`,
+                          `<li>• ${c.nome}: ${valorPrivado(c.valor)}</li>`,
                       )
                       .join("")}
                 </ul>
@@ -118,7 +118,7 @@ export function renderizarDividasDoMes() {
             <h4 style="margin: 0; font-size: 1em; color: #2c3e50;">${grupo.nomePessoa}</h4>
             <span class="seta-toggle" style="font-size: 0.8em; transition: transform 0.2s;${estaExpandida ? " transform: rotate(90deg);" : ""}">▶</span>
         </div>
-        <span style="font-weight: bold; color: #2c3e50; font-size: 0.95em;">Total: ${formatCurrency(totalPessoa)}</span>
+        <span style="font-weight: bold; color: #2c3e50; font-size: 0.95em;">Total: ${valorPrivado(totalPessoa)}</span>
     `;
 
       const containerItens = document.createElement("div");
@@ -171,7 +171,7 @@ export function renderizarDividasDoMes() {
                 <div class="divida-info">
                     <span class="transacao-detalhes">${detalhes}</span>
                     ${categoriaTexto ? `<span class="divida-categoria">${categoriaTexto}</span>` : ""}
-                    <span class="divida-valor">${formatCurrency(divida.valor)}</span>
+                    <span class="divida-valor">${valorPrivado(divida.valor)}</span>
                 </div>
                 <div class="transaction-actions">
                     <button class="btn-edit btn-edit-divida" data-divida-id="${divida.id}" title="Editar">✎</button>

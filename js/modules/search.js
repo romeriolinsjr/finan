@@ -1,7 +1,7 @@
 import { CONSTS } from "./constants.js";
 import { state } from "./state.js";
 import { elements } from "./elements.js";
-import { formatCurrency, parseDateString } from "./utils.js";
+import { parseDateString, valorPrivado } from "./utils.js";
 import { efeitoDoTransporteNoSaldo } from "./reports.js";
 
 // Transporte de saldo: também é encontrado pela expressão "transporte de saldo" (os nomes não contêm "transporte")
@@ -101,10 +101,10 @@ export function renderizarResultadosBusca(resultados, termoBusca) {
         : null;
     const valorFormatado =
       efeitoTransporte !== null
-        ? `${efeitoTransporte >= 0 ? "+" : "-"} ${formatCurrency(Math.abs(efeitoTransporte))}`
+        ? `${efeitoTransporte >= 0 ? "+" : "-"} ${valorPrivado(Math.abs(efeitoTransporte))}`
         : item.tipo === "receita"
-          ? `+ ${formatCurrency(item.valor)}`
-          : `- ${formatCurrency(item.valor)}`;
+          ? `+ ${valorPrivado(item.valor)}`
+          : `- ${valorPrivado(item.valor)}`;
     const classeValor = item.tipo;
     let nomeExibicao = item.nome;
     let contexto = "";
