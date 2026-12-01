@@ -8,30 +8,7 @@ As "Notas técnicas" registram apenas o que já foi conferido no código e as d�
 
 ---
 
-## 1. Botão "x" da busca deslocado
-
-**Pedido:** ao usar a barra de busca ("Buscar em todas as transações..."), o "x" que fecha a busca fica deslocado, ocupando metade da barra e metade da área logo abaixo. Acontece no computador e no celular.
-
-**Notas técnicas:**
-- O botão é o `#clearSearchBtn` (`index.html`, logo depois do campo de busca), mapeado em `elements.js`. Ele aparece pela classe `.visible`, ligada e desligada por `search.js` e `main.js`.
-- O diagnóstico exige ler o CSS do campo e do botão em `style.css` antes de propor a correção.
-
-## 2. Total de gastos na lista de cartões de crédito
-
-**Pedido:** no contexto "Cartões de crédito" da sidebar, abaixo da lista de cartões, informar discretamente o total de gastos — a soma dos valores que já aparecem em cada cartão.
-
-**Notas técnicas:**
-- A lista é desenhada por `renderizarListaCartoesCadastrados` (`cards.js`), no container `#listaCartoesHome`.
-- A conferir na implementação: de onde vem o valor exibido em cada cartão, para que o total seja exatamente a soma do que está na tela (sem recalcular por outro critério).
-
-## 3. Taxa de crescimento patrimonial em Relatórios
-
-**Pedido:** no contexto "Relatórios", seção "Análise de Patrimônio", mostrar a "Taxa de crescimento patrimonial no ciclo" (TCP), que hoje só existe no PDF. O nome pode ser encurtado para ocupar menos espaço na tela.
-
-**Notas técnicas:**
-- A TCP é calculada hoje dentro do `export.js` (ver "TCP — metodologia vigente" na contextualização). Para a tela e o PDF mostrarem sempre o mesmo número, o cálculo deverá ficar numa função única usada pelos dois, em vez de ser copiado para `reports.js` (mesmo princípio da Regra de Ouro 8).
-- A seção "Análise de Patrimônio" fica em `popularModalRelatorio` (`reports.js`).
-- A definir: o nome curto (sugestões a discutir: "Crescimento patrimonial", "Cresc. patrimonial no ciclo", "TCP").
+*Os itens 1 (botão "x" da busca), 2 (total dos cartões) e 3 (crescimento patrimonial em Relatórios) foram concluídos em 01/12/2026 e constam de `docs/CONTEXTUALIZACAO.md`. A numeração dos demais foi mantida.*
 
 ## 4. Meta dos Ciclos dos cartões vinculada aos orçamentos de cartão
 
