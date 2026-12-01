@@ -271,18 +271,21 @@
 
           <!-- Barra de Busca -->
           <div id="containerBuscaTransacoes" class="search-container">
-            <input
-              type="search"
-              id="searchInput"
-              placeholder="Buscar em todas as transações..."
-            />
-            <button
-              id="clearSearchBtn"
-              class="clear-search-btn"
-              title="Limpar busca"
-            >
-              ×
-            </button>
+            <!-- Caixa só do campo e do "x": o "x" se centraliza pela altura do campo, e não pela do contêiner com o botão de busca profunda -->
+            <div class="search-input-wrapper">
+              <input
+                type="search"
+                id="searchInput"
+                placeholder="Buscar em todas as transações..."
+              />
+              <button
+                id="clearSearchBtn"
+                class="clear-search-btn"
+                title="Limpar busca"
+              >
+                ×
+              </button>
+            </div>
             <button
               id="btnDeepSearch"
               class="btn-deep-search"

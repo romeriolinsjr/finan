@@ -9,6 +9,7 @@ import {
   corDoSaldo,
   formatarPercentual,
 } from "./utils.js";
+import { calcularCrescimentoPatrimonial } from "./patrimony.js";
 
 // --- MOTOR DE CÁLCULO CENTRALIZADO (O "CÉREBRO" DO FINAN) ---
 /**
@@ -330,6 +331,9 @@ export function popularModalRelatorio(date) {
           </div>
           <div class="relatorio-item-analise" style="font-weight: bold; border-left-color: #f1c40f;">
             <span>Taxa de Investimento Líquido</span> <strong>${formatarPercentual(dados.taxaInvestimento)}</strong>
+          </div>
+          <div class="relatorio-item-analise" style="font-weight: bold; border-left-color: #2c3e50;" title="Taxa de crescimento patrimonial no ciclo (somente Formação de Ativos)">
+            <span>Crescimento patrimonial</span> <strong>${formatarPercentual(calcularCrescimentoPatrimonial(mesAno).percentual)}</strong>
           </div>
         </div>
       </div>

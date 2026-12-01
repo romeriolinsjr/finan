@@ -216,6 +216,9 @@ export function renderizarListaCartoesCadastrados() {
     (a, b) => a.diaVencimentoFatura - b.diaVencimentoFatura,
   );
 
+  // Soma dos "Total no Mês" exibidos em cada cartão, para a linha de total abaixo da lista
+  let totalTodosCartoes = 0;
+
   cartoesOrdenados.forEach((cartao) => {
     const minhas = state.transacoes.filter(
       (t) => t.cartaoId === cartao.id && t.mesAnoReferencia === mesAnoAtual,
@@ -231,6 +234,7 @@ export function renderizarListaCartoesCadastrados() {
       minhas.reduce((s, t) => s + t.valor, 0) +
       terceiros.reduce((s, t) => s + t.valor, 0) -
       ajustes.reduce((s, t) => s + t.valor, 0);
+    totalTodosCartoes += totalMes;
 
     const li = document.createElement("li");
     li.innerHTML = `
@@ -245,6 +249,12 @@ export function renderizarListaCartoesCadastrados() {
                 </div>`;
     listaUl.appendChild(li);
   });
+
+  // Linha discreta com o total de todos os cartões no mês (soma dos valores exibidos acima)
+  const liTotal = document.createElement("li");
+  liTotal.className = "cartoes-total-geral";
+  liTotal.innerHTML = `<span>Total dos cartões no mês: <strong>${formatCurrency(totalTodosCartoes)}</strong></span>`;
+  listaUl.appendChild(liTotal);
 }
 
 export function preencherModalEdicaoCartao(cartaoId) {

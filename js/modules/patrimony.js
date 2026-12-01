@@ -1,4 +1,5 @@
 import { state } from "./state.js";
+import { CONSTS } from "./constants.js";
 import { elements } from "./elements.js";
 import { db } from "./firebase-config.js";
 import {
@@ -49,6 +50,72 @@ export function obterSaldoItemAteMes(
     else if (t.operacao === "amortizacao") saldo -= v;
   });
   return saldo;
+}
+
+/**
+ * Indica se a conta aparece no mês (formato "YYYY-MM"): a partir do mês de criação e até o mês do encerramento (Soft Delete de patrimônio).
+ * Mesmo filtro da árvore da Home. Usado pelo PDF (Posição Acumulada) e pela TCP.
+ */
+export function contaVisivelNoMes(s, mes) {
+  return (
+    (!s.mesAnoCriacao || s.mesAnoCriacao <= mes) &&
+    (!s.deletado || !s.mesAnoExclusao || mes <= s.mesAnoExclusao)
+  );
+}
+
+/**
+ * Saldo Real da conta no mês, com a mesma regra da árvore em modo Saldo Real:
+ * meses passados usam o mês inteiro; o mês atual e os futuros, só as operações com data até hoje (sem as agendadas).
+ */
+export function obterSaldoRealItemNoMes(subId, mesAno) {
+  const hoje = new Date();
+  const mesAnoHoje = getMesAnoChave(hoje);
+  if (mesAno < mesAnoHoje) {
+    return obterSaldoItemAteMes(subId, mesAno, null, false);
+  }
+  const dataHojeStr = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}-${String(hoje.getDate()).padStart(2, "0")}`;
+  return obterSaldoItemAteMes(subId, mesAno, dataHojeStr, true);
+}
+
+/**
+ * TCP (Taxa de crescimento patrimonial no ciclo), restrita às contas de Formação de Ativos, em Saldo Real.
+ * S final: contas de ativos visíveis no mês consultado; S inicial: as visíveis no mês anterior, com o fechamento daquele mês.
+ * Fonte única da TCP do PDF (export.js) e da tela de Relatórios (reports.js).
+ */
+export function calcularCrescimentoPatrimonial(mesAno) {
+  const [ano, mes] = mesAno.split("-").map(Number);
+  // Proteção de dia 1 contra o month overflow
+  const mesAnoAnterior = getMesAnoChave(new Date(ano, mes - 2, 1));
+
+  const idsCategoriasAtivos = (state.patrimonioCategorias || [])
+    .filter(
+      (cat) =>
+        cat.tipo === CONSTS.SUBTIPO_PATRIMONIO.ATIVO || cat.tipo === "ativo",
+    )
+    .map((cat) => cat.id);
+
+  let saldoInicial = 0;
+  let saldoFinal = 0;
+  (state.patrimonioSubcategorias || [])
+    .filter((sub) => idsCategoriasAtivos.includes(sub.categoriaId))
+    .forEach((sub) => {
+      if (contaVisivelNoMes(sub, mesAno)) {
+        saldoFinal += obterSaldoRealItemNoMes(sub.id, mesAno);
+      }
+      if (contaVisivelNoMes(sub, mesAnoAnterior)) {
+        saldoInicial += obterSaldoRealItemNoMes(sub.id, mesAnoAnterior);
+      }
+    });
+
+  const delta = saldoFinal - saldoInicial;
+  const percentual =
+    saldoInicial > 0
+      ? (delta / saldoInicial) * 100
+      : saldoFinal > 0
+        ? 100
+        : 0;
+
+  return { saldoInicial, saldoFinal, percentual };
 }
 
 /**

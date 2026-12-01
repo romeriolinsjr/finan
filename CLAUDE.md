@@ -35,6 +35,7 @@ Ao final de cada alteração, além da seção "O que mudou", informar o nome do
 
 - Quando o usuário aprovar os testes de uma funcionalidade, atualizar `docs/CONTEXTUALIZACAO.md` no mesmo branch, **antes** do Pull Request, com o consentimento do usuário. Assim, o merge leva ao `main` o código e a documentação juntos.
 - Atualizar **somente por acréscimo ou correção pontual**: nunca remover nem resumir partes que **ainda valem** sem pedido expresso do usuário. Manter os marcadores 🆕 (funcionalidade nova) e 🔄 (regra alterada) e a data no topo do documento.
+- **Alterações planejadas:** os pedidos registrados e ainda não implementados ficam em `docs/PLANEJAMENTO.md`. Consultar esse arquivo ao iniciar um trabalho. Quando um item for implementado e aprovado nos testes, retirá-lo do planejamento no mesmo branch em que a `docs/CONTEXTUALIZACAO.md` for atualizada.
 - **Itens superados:** quando uma regra ou funcionalidade for substituída, **reescrever o item antigo** com a redação nova e o marcador 🔄, em vez de manter o texto superado e acrescentar outro item. Se for útil para evitar regressões, registrar em uma frase curta o motivo da mudança (como em "Esta redação substitui a anterior…"). Funcionalidades removidas do código saem também da documentação.
 
 ## Remoção de código

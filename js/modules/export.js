@@ -8,7 +8,11 @@ import {
   formatarPercentual,
 } from "./utils.js";
 import { obterDadosFinanceirosAgrupados } from "./reports.js";
-import { obterSaldoItemAteMes } from "./patrimony.js";
+import {
+  contaVisivelNoMes,
+  obterSaldoRealItemNoMes,
+  calcularCrescimentoPatrimonial,
+} from "./patrimony.js";
 
 const getLogoBase64 = () => {
   return new Promise((resolve) => {
@@ -76,20 +80,8 @@ export async function gerarExtratoMensalPDF() {
     .sort((a, b) => b.valor - a.valor);
 
   // 1.2 Estoque Patrimonial (Consome o motor oficial e respeita a Máquina do Tempo)
-  const dataMesAnterior = new Date(
-    state.currentDate.getFullYear(),
-    state.currentDate.getMonth() - 1,
-    1,
-  );
-  const mesAnoAnterior = getMesAnoChave(dataMesAnterior);
-
+  // Saldo Real: no mês atual e nos futuros, sem as operações agendadas para depois de hoje (mesma regra da árvore)
   let saldoAcumuladoAtivos = 0;
-  let saldoInicialAtivos = 0;
-
-  // Mesmo filtro da árvore da Home: a conta aparece a partir do mês de criação e até o mês do encerramento (Soft Delete de patrimônio)
-  const contaVisivelNoMes = (s, mes) =>
-    (!s.mesAnoCriacao || s.mesAnoCriacao <= mes) &&
-    (!s.deletado || !s.mesAnoExclusao || mes <= s.mesAnoExclusao);
 
   const dadosEstoqueAtivos = (state.patrimonioCategorias || [])
     .filter(
@@ -102,13 +94,9 @@ export async function gerarExtratoMensalPDF() {
       );
       let totalCat = 0;
       filhos.forEach((sub) => {
-        // Saldo final: contas visíveis no mês consultado
+        // Contas visíveis no mês consultado (mesmo filtro da árvore da Home)
         if (contaVisivelNoMes(sub, mesAno)) {
-          totalCat += obterSaldoItemAteMes(sub.id, mesAno);
-        }
-        // Saldo inicial da TCP: o fechamento do mês anterior, com as contas visíveis naquele mês
-        if (contaVisivelNoMes(sub, mesAnoAnterior)) {
-          saldoInicialAtivos += obterSaldoItemAteMes(sub.id, mesAnoAnterior);
+          totalCat += obterSaldoRealItemNoMes(sub.id, mesAno);
         }
       });
       saldoAcumuladoAtivos += totalCat;
@@ -117,14 +105,8 @@ export async function gerarExtratoMensalPDF() {
     .filter((d) => d.saldo !== 0)
     .sort((a, b) => b.saldo - a.saldo);
 
-  // Cálculo TCP (Restrito à Formação de Ativos, capturando Aportes e Rendimentos/Ajustes)
-  const deltaAtivos = saldoAcumuladoAtivos - saldoInicialAtivos;
-  const crescimentoAtivos =
-    saldoInicialAtivos > 0
-      ? (deltaAtivos / saldoInicialAtivos) * 100
-      : saldoAcumuladoAtivos > 0
-        ? 100
-        : 0;
+  // TCP (Restrita à Formação de Ativos, em Saldo Real): função única, a mesma da tela de Relatórios
+  const crescimentoAtivos = calcularCrescimentoPatrimonial(mesAno).percentual;
 
   const dadosOrcamentosTabela = state.orcamentos
     .filter((o) => o.mesAnoReferencia === mesAno)
@@ -553,6 +535,15 @@ export async function gerarExtratoMensalPDF() {
     currentY - 1,
   );
   currentY += 4;
+  // No mês atual e nos futuros, informa a data dos saldos reais (meses passados usam o mês inteiro)
+  if (mesAno >= getMesAnoChave(new Date())) {
+    doc.text(
+      `Saldos reais em ${new Date().toLocaleDateString("pt-BR")}, sem operações agendadas.`,
+      margin,
+      currentY - 1,
+    );
+    currentY += 4;
+  }
 
   doc.autoTable({
     startY: currentY,
