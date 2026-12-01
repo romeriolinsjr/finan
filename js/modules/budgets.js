@@ -3,7 +3,6 @@ import { state } from "./state.js";
 import { elements } from "./elements.js";
 import { db } from "./firebase-config.js";
 import {
-  formatCurrency,
   valorPrivado,
   getMesAnoChave,
   isOrcamentoFechado,
@@ -112,9 +111,9 @@ export function abrirModalDetalhesOrcamento(
     0,
   );
   elements.orcamentoDetalhesTitulo.textContent = `Detalhes: ${orcamento.nome}`;
-  elements.orcamentoDetalhesTotal.textContent = formatCurrency(orcamento.valor);
-  elements.orcamentoDetalhesGasto.textContent = formatCurrency(totalGasto);
-  elements.orcamentoDetalhesRestante.textContent = formatCurrency(
+  elements.orcamentoDetalhesTotal.innerHTML = valorPrivado(orcamento.valor);
+  elements.orcamentoDetalhesGasto.innerHTML = valorPrivado(totalGasto);
+  elements.orcamentoDetalhesRestante.innerHTML = valorPrivado(
     orcamento.valor - totalGasto,
   );
   elements.orcamentoDetalhesRestante.style.color =
@@ -487,8 +486,8 @@ export function abrirModalAjustarSaldoOrcamento(orcamentoId, mesAno) {
   elements.ajusteSaldoOrcamentoId.value = orcamentoId;
   elements.ajusteSaldoMesAno.value = mesAno;
   elements.tituloModalAjustarSaldo.textContent = `Ajustar Saldo: ${orcamento.nome}`;
-  elements.gastoAtualOrcamentoAjuste.textContent = formatCurrency(gastoAtual);
-  elements.previstoAtualOrcamentoAjuste.textContent = formatCurrency(
+  elements.gastoAtualOrcamentoAjuste.innerHTML = valorPrivado(gastoAtual);
+  elements.previstoAtualOrcamentoAjuste.innerHTML = valorPrivado(
     orcamento.valor,
   );
 

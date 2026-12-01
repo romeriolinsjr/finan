@@ -3,7 +3,6 @@ import { CONSTS } from "./constants.js";
 import { elements } from "./elements.js";
 import { db } from "./firebase-config.js";
 import {
-  formatCurrency,
   valorPrivado,
   registrarUltimaAlteracao,
   getMesAnoChave,
@@ -329,7 +328,7 @@ export function renderizarListaPatrimonioHierarquica(
 
   const elementoExibicao = isHome ? elements.valorPatrimonioLiquidoHome : null;
   if (elementoExibicao)
-    elementoExibicao.textContent = formatCurrency(totalGeralCalculo);
+    elementoExibicao.innerHTML = valorPrivado(totalGeralCalculo);
 }
 
 // --- CATEGORIAS ---

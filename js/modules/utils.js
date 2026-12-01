@@ -12,12 +12,13 @@ export function formatCurrency(value) {
 }
 
 /**
- * Valor em reais formatado e marcado como privado (classe .valor-privado), para uso em HTML montado por innerHTML.
- * Com o olho fechado (.values-hidden no body), o CSS troca o valor por bolinhas, na mesma cor e no mesmo espaço.
+ * Valor em reais formatado e marcado como privado, para uso em HTML montado por innerHTML.
+ * Leva duas partes: o valor real (.valor-real) e o placeholder fixo (.valor-oculto, "R$ ●●●●●●").
+ * Com o olho fechado (.values-hidden no body), o CSS esconde o valor real e mostra o placeholder no lugar, na mesma cor.
  * Não usar em textContent, no PDF, em mensagens nem em campos de formulário: nesses casos, usar formatCurrency.
  */
 export function valorPrivado(value) {
-  return `<span class="valor-privado">${formatCurrency(value)}</span>`;
+  return `<span class="valor-privado"><span class="valor-real">${formatCurrency(value)}</span><span class="valor-oculto">R$ ●●●●●●</span></span>`;
 }
 
 /**

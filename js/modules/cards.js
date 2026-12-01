@@ -3,7 +3,6 @@ import { state } from "./state.js";
 import { elements } from "./elements.js";
 import { db } from "./firebase-config.js";
 import {
-  formatCurrency,
   valorPrivado,
   getMesAnoChave,
   parseDateString,
@@ -110,9 +109,9 @@ export function popularModalDetalhesFatura(cartaoId, mesAnoFatura) {
 
   // 3. Atualizar Bloco de Conferência
   const totalEsperado = minhaParteLiquida + totalTerceiros;
-  elements.auditMinhasCompras.textContent = formatCurrency(minhaParteLiquida);
-  elements.auditTerceiros.textContent = formatCurrency(totalTerceiros);
-  elements.auditTotalEsperado.textContent = formatCurrency(totalEsperado);
+  elements.auditMinhasCompras.innerHTML = valorPrivado(minhaParteLiquida);
+  elements.auditTerceiros.innerHTML = valorPrivado(totalTerceiros);
+  elements.auditTotalEsperado.innerHTML = valorPrivado(totalEsperado);
 
   // ESTA LINHA É A CHAVE DO PROBLEMA: Ela "injeta" o valor para o simulador ler
   elements.auditTotalEsperado.setAttribute(
@@ -309,7 +308,7 @@ export function popularModalAjustes(cartaoId, mesAno) {
     });
   }
   const totalAjustes = calcularTotalAjustes(cartaoId, mesAno);
-  elements.totalAjustesValorSpan.textContent = formatCurrency(totalAjustes);
+  elements.totalAjustesValorSpan.innerHTML = valorPrivado(totalAjustes);
 }
 
 export async function atualizarStatusPagoFatura(

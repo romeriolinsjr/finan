@@ -222,27 +222,22 @@ body.modal-aberto {
 }
 
 /* Olho fechado nos demais menus (fora da lista de Transações e do Resumo Financeiro, que têm as regras acima):
-   todo valor marcado com .valor-privado (função valorPrivado, em utils.js, ou a classe posta no próprio elemento)
-   é trocado por bolinhas na MESMA COR do valor e no MESMO ESPAÇO dele, sem sobrepor nem empurrar o texto vizinho.
-   O texto original fica invisível (-webkit-text-fill-color: transparent), mas a propriedade color é mantida;
-   o placeholder volta a usar essa cor (currentColor) e é cortado na largura do valor (overflow: hidden). */
-.values-hidden .valor-privado {
-  position: relative;
-  -webkit-text-fill-color: transparent;
-  user-select: none;
-  white-space: nowrap;
+   cada valor montado pela função valorPrivado (utils.js) tem duas partes, o valor real e o placeholder "R$ ●●●●●●".
+   Com o olho aberto, só o valor real aparece; com o olho fechado, o valor real some e o placeholder ocupa o lugar dele,
+   na mesma cor (herdada). Não há sobreposição nem corte: o placeholder é texto comum, no fluxo da linha.
+   Esta redação substitui a anterior, que cortava as bolinhas na largura do valor e deixava a última pela metade. */
+.valor-privado .valor-oculto {
+  display: none;
 }
 
-.values-hidden .valor-privado::before {
-  content: "R$ ●●●●●●●●●●●●●●●●●●●●";
-  -webkit-text-fill-color: currentColor;
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  overflow: hidden;
+.values-hidden .valor-privado .valor-real {
+  display: none;
+}
+
+.values-hidden .valor-privado .valor-oculto {
+  display: inline;
   white-space: nowrap;
+  user-select: none;
 }
 
 #currentMonthDisplay {
