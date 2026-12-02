@@ -2112,6 +2112,18 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  // --- OUVINTE PARA AS ABAS DE CARTÕES DE CRÉDITO (MINHAS DESPESAS / DESPESAS TOTAIS) ---
+  if (elements.cartoesTabBtns) {
+    elements.cartoesTabBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.cartoesAbaAtiva = btn.dataset.abaCartoes;
+        elements.cartoesTabBtns.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        cards.renderizarListaCartoesCadastrados();
+      });
+    });
+  }
+
   // --- OUVINTE PARA O BOTÃO ALTERNADOR DE SALDO REAL VS PROJEÇÃO (NA HOME) ---
   if (elements.btnToggleVisaoPatrimonio) {
     elements.btnToggleVisaoPatrimonio.addEventListener("click", () => {
