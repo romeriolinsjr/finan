@@ -2305,7 +2305,8 @@ body.modal-aberto {
   border-radius: 8px;
 }
 
-.home-tab-btn {
+.home-tab-btn,
+.cartoes-tab-btn {
   border: none;
   background: transparent;
   padding: 6px 15px;
@@ -2317,7 +2318,8 @@ body.modal-aberto {
   transition: all 0.2s ease;
 }
 
-.home-tab-btn.active {
+.home-tab-btn.active,
+.cartoes-tab-btn.active {
   background: #ffffff;
   color: #2c3e50;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
@@ -2331,7 +2333,8 @@ body.modal-aberto {
   .home-tabs-nav {
     width: 100%;
   }
-  .home-tab-btn {
+  .home-tab-btn,
+  .cartoes-tab-btn {
     flex: 1;
     text-align: center;
   }

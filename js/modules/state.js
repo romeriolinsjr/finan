@@ -33,6 +33,7 @@ export const state = {
   votosTracker: [], // Armazena as atribuições manuais de transações a ciclos específicos
   trackerActiveTabIndex: null, // Controla qual aba de ciclo está visível (0 ou 1)
   homeActiveTab: "gerais", // Define a aba ativa na tela inicial (gerais ou patrimoniais)
+  cartoesAbaAtiva: "minhas", // Aba ativa em Cartões de crédito ("minhas" ou "totais"); mantida ao trocar de mês ou de menu
   pessoasTerceirosExpandidas: [], // IDs das pessoas com a lista aberta em Despesas de terceiros (mantidas ao redesenhar e ao trocar de mês)
   modoVisualizacao: "lista", // Define se a Home mostra "lista" de transações ou "gestao-patrimonio"
   faturasConferidas: [], // Armazena registros de faturas que foram conferidas pelo usuário

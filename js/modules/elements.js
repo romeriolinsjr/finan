@@ -231,6 +231,7 @@ export const elements = {
   // CONTEXTO CARTÕES HOME
   containerCartoesHome: document.getElementById("containerCartoesHome"),
   listaCartoesHomeUl: document.getElementById("listaCartoesHome"),
+  cartoesTabBtns: document.querySelectorAll(".cartoes-tab-btn"),
   btnAbrirModalCadastroCartaoHome: document.getElementById(
     "btnAbrirModalCadastroCartaoHome",
   ),

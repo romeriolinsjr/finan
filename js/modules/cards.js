@@ -204,15 +204,48 @@ export function renderizarListaCartoesCadastrados() {
   if (!listaUl) return;
   listaUl.innerHTML = "";
 
-  const cartoesAtivos = state.cartoes.filter((c) => !c.deletado);
-  if (cartoesAtivos.length === 0) {
+  const mesAnoAtual = getMesAnoChave(state.currentDate);
+  // Aba "minhas": só as minhas compras menos os ajustes (igual à fatura em Transações);
+  // aba "totais": também as compras de terceiros
+  const incluirTerceiros = state.cartoesAbaAtiva === "totais";
+
+  // Lançamentos de cada cartão no mês, conforme a aba ativa
+  const lancamentosDoCartao = (cartao) => {
+    const minhas = state.transacoes.filter(
+      (t) => t.cartaoId === cartao.id && t.mesAnoReferencia === mesAnoAtual,
+    );
+    const terceiros = incluirTerceiros
+      ? state.dividasTerceiros.filter(
+          (d) => d.cartaoId === cartao.id && d.mesAnoReferencia === mesAnoAtual,
+        )
+      : [];
+    const ajustes = state.ajustesFatura.filter(
+      (a) => a.cartaoId === cartao.id && a.mesAnoReferencia === mesAnoAtual,
+    );
+    return { minhas, terceiros, ajustes };
+  };
+
+  // Cartões ativos sempre aparecem; um cartão excluído aparece, nas duas abas, em todo mês
+  // em que a fatura tiver lançamentos (meus, de terceiros ou ajustes), inclusive a partir do
+  // mês de corte (dataExclusao), para a soma refletir o que há a pagar
+  const cartoesVisiveis = state.cartoes.filter((c) => {
+    if (!c.deletado) return true;
+    const temLancamento = (lista) =>
+      lista.some((x) => x.cartaoId === c.id && x.mesAnoReferencia === mesAnoAtual);
+    return (
+      temLancamento(state.transacoes) ||
+      temLancamento(state.dividasTerceiros) ||
+      temLancamento(state.ajustesFatura)
+    );
+  });
+
+  if (cartoesVisiveis.length === 0) {
     listaUl.innerHTML =
       '<li style="text-align: center; padding: 20px; color: #777;">Nenhum cartão ativo.</li>';
     return;
   }
 
-  const mesAnoAtual = getMesAnoChave(state.currentDate);
-  const cartoesOrdenados = [...cartoesAtivos].sort(
+  const cartoesOrdenados = [...cartoesVisiveis].sort(
     (a, b) => a.diaVencimentoFatura - b.diaVencimentoFatura,
   );
 
@@ -220,15 +253,7 @@ export function renderizarListaCartoesCadastrados() {
   let totalTodosCartoes = 0;
 
   cartoesOrdenados.forEach((cartao) => {
-    const minhas = state.transacoes.filter(
-      (t) => t.cartaoId === cartao.id && t.mesAnoReferencia === mesAnoAtual,
-    );
-    const terceiros = state.dividasTerceiros.filter(
-      (d) => d.cartaoId === cartao.id && d.mesAnoReferencia === mesAnoAtual,
-    );
-    const ajustes = state.ajustesFatura.filter(
-      (a) => a.cartaoId === cartao.id && a.mesAnoReferencia === mesAnoAtual,
-    );
+    const { minhas, terceiros, ajustes } = lancamentosDoCartao(cartao);
 
     const totalMes =
       minhas.reduce((s, t) => s + t.valor, 0) +
@@ -236,17 +261,25 @@ export function renderizarListaCartoesCadastrados() {
       ajustes.reduce((s, t) => s + t.valor, 0);
     totalTodosCartoes += totalMes;
 
-    const li = document.createElement("li");
-    li.innerHTML = `
-                <div class="cartao-info" data-id="${cartao.id}" style="cursor:pointer; flex-grow: 1;">
-                    <span class="cartao-nome" style="font-weight:bold;">${cartao.nome}</span>
-                    <span class="cartao-vencimento" style="font-size:0.85em; color:#666;">Venc. dia: ${cartao.diaVencimentoFatura} | Total no Mês: <strong>${valorPrivado(totalMes)}</strong></span>
-                </div>
+    // Cartão excluído: tag "Excluído" (como na fatura em Transações) e sem os botões ➕ ✎ ✖
+    const seloExcluido = cartao.deletado
+      ? '<span class="status-excluido" style="background: #95a5a6; color: white; padding: 2px 6px; border-radius: 4px; font-size: 0.75em; margin-left: 5px; font-weight: normal;">Excluído</span>'
+      : "";
+    const botoesAcao = cartao.deletado
+      ? ""
+      : `
                 <div class="transaction-actions">
                     <button class="btn-add-despesa-cartao" data-id="${cartao.id}" data-nome="${cartao.nome}" title="Adicionar Despesa">➕</button>
                     <button class="btn-edit-cartao" data-id="${cartao.id}" title="Editar">✎</button>
                     <button class="btn-delete-cartao" data-id="${cartao.id}" title="Excluir">✖</button>
                 </div>`;
+
+    const li = document.createElement("li");
+    li.innerHTML = `
+                <div class="cartao-info" data-id="${cartao.id}" style="cursor:pointer; flex-grow: 1;">
+                    <span class="cartao-nome" style="font-weight:bold;">${cartao.nome}${seloExcluido}</span>
+                    <span class="cartao-vencimento" style="font-size:0.85em; color:#666;">Venc. dia: ${cartao.diaVencimentoFatura} | Total no Mês: <strong>${valorPrivado(totalMes)}</strong></span>
+                </div>${botoesAcao}`;
     listaUl.appendChild(li);
   });
 

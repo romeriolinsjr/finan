@@ -487,17 +487,19 @@
 
           <!-- CONTEXTO 7: CARTÕES DE CRÉDITO -->
           <div id="containerCartoesHome" style="display: none">
-            <div
-              id="headerContextCartoes"
-              style="
-                margin-bottom: 20px;
-                border-bottom: 1px solid #e0e0e0;
-                padding-bottom: 10px;
-              "
-            >
+            <div id="headerContextCartoes" class="transactions-header-row">
               <h2 style="color: #2c3e50; font-size: 1.3em">
                 Cartões de crédito
               </h2>
+              <!-- Abas próprias (classe distinta de .home-tab-btn, que pertence às abas de Transações) -->
+              <div class="home-tabs-nav">
+                <button class="cartoes-tab-btn active" data-aba-cartoes="minhas">
+                  Minhas despesas
+                </button>
+                <button class="cartoes-tab-btn" data-aba-cartoes="totais">
+                  Despesas totais
+                </button>
+              </div>
             </div>
             <ul id="listaCartoesHome"></ul>
             <div
