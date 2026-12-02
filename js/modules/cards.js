@@ -225,13 +225,18 @@ export function renderizarListaCartoesCadastrados() {
     return { minhas, terceiros, ajustes };
   };
 
-  // Cartões ativos sempre aparecem; um cartão excluído aparece nos meses anteriores
-  // ao corte (dataExclusao) em que tiver lançamentos, para a soma refletir o que há a pagar
+  // Cartões ativos sempre aparecem; um cartão excluído aparece, nas duas abas, em todo mês
+  // em que a fatura tiver lançamentos (meus, de terceiros ou ajustes), inclusive a partir do
+  // mês de corte (dataExclusao), para a soma refletir o que há a pagar
   const cartoesVisiveis = state.cartoes.filter((c) => {
     if (!c.deletado) return true;
-    if (c.dataExclusao && mesAnoAtual >= c.dataExclusao) return false;
-    const { minhas, terceiros, ajustes } = lancamentosDoCartao(c);
-    return minhas.length + terceiros.length + ajustes.length > 0;
+    const temLancamento = (lista) =>
+      lista.some((x) => x.cartaoId === c.id && x.mesAnoReferencia === mesAnoAtual);
+    return (
+      temLancamento(state.transacoes) ||
+      temLancamento(state.dividasTerceiros) ||
+      temLancamento(state.ajustesFatura)
+    );
   });
 
   if (cartoesVisiveis.length === 0) {
