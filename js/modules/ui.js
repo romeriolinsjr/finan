@@ -864,12 +864,8 @@ export function renderizarTransacoesDoMes() {
 
     dividasCartaoMes.forEach((dt) => {
       const cInfo = state.cartoes.find((c) => c.id === dt.cartaoId) || {};
-      if (
-        cInfo.deletado &&
-        cInfo.dataExclusao &&
-        mesAnoReferenciaAtual >= cInfo.dataExclusao
-      )
-        return;
+      // Sem corte pela data de exclusão: um cartão excluído com compras de terceiros no mês
+      // continua aparecendo (inclusive a partir do mês de corte), para a fatura não ser esquecida
 
       if (!faturasAgrupadas[dt.cartaoId]) {
         faturasAgrupadas[dt.cartaoId] = {
