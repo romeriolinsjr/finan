@@ -22,6 +22,8 @@ A contextualização foi escrita para IAs de chat, em que o usuário copiava e c
 5. Quando o usuário aprovar os testes, a IA atualiza `docs/CONTEXTUALIZACAO.md` **no mesmo branch**, para que código e documentação cheguem juntos ao `main` (ver "Manutenção da documentação").
 6. **Somente após a aprovação expressa do usuário**, a IA abre um Pull Request do branch para o `main` e envia o link. **O merge é feito pelo próprio usuário**, clicando em "Merge pull request" no GitHub. A IA nunca faz o merge nem envia alterações diretamente ao `main`. O `main` é a versão publicada (GitHub Pages), usada pelo app instalado no celular e no desktop.
 
+**Exceção — alterações do tempo de abertura do app (dezembro/2026):** nas alterações feitas para reduzir o tempo de abertura, o usuário autorizou abrir o PR direto, logo depois do commit, sem o teste prévio na conta reserva; ele faz o merge e testa na conta real, e, se algo der errado, volta-se à última versão funcional. **Razão:** o tempo de abertura depende do volume de dados (a conta reserva tem muito menos que a real) e das condições do app publicado (GitHub Pages e celular), que não se reproduzem rodando o app no VS Code. A exceção vale **só** para esse tipo de alteração; as demais seguem o fluxo normal acima. Mesmo nela, decisões como manter ou desfazer uma alteração continuam sendo do usuário: a IA não desfaz nada sem ordem expressa, nem antes de receber todos os testes combinados.
+
 Ao final de cada alteração, além da seção "O que mudou", informar o nome do branch. O usuário já domina o fluxo de trabalho: não é preciso lembrá-lo de fazer Sync/Pull, de trocar de branch nem de voltar ao `main` após o merge.
 
 ## Comunicação com o usuário
