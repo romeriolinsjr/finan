@@ -380,6 +380,23 @@ Faz o app abrir sempre na versão mais recente publicada. **Razão:** no atalho 
 
 - **Conferência no navegador:** F12 › aba "Aplicativo" (no Edge, pelo botão "+" da barra de ferramentas) › "Service workers", que deve mostrar *sw.js* "ativado e está em execução".
 
+**12. Abertura do app — tempo de inicialização (🆕 03/12/2026)**
+
+O usuário achava o app lento para abrir (página branca, spinner, Home sem dados e, só então, os dados: cerca de 5 segundos). Marcações temporárias de tempo no console, medidas com a **conta real no app publicado**, mostraram que o código das telas é rápido e que o tempo estava em esperas pela internet (login e banco de dados), algumas delas em fila sem necessidade. Duas melhorias foram feitas, ambas em *main.js*:
+
+- **Melhoria A — "Última Atualização" fora da fila:** depois do login, o app buscava o documento do usuário (a data de "Atualizado em…") e **esperava** a resposta (de 0,2 a 0,8 s) para só então tirar o spinner e começar a carregar os dados. Agora a busca é disparada sem espera: o spinner sai e as 8 consultas iniciais começam logo após o login, e a frase aparece quando a resposta chegar. Ganho medido: os dados do mês passaram a aparecer cerca de 0,7 s mais cedo.
+
+- **Melhoria B — escutas ligadas junto com as consultas iniciais (não remover as proteções):** as escutas em tempo real (*carregarDadosDoFirestore*) eram ligadas só depois do primeiro desenho e traziam o patrimônio e os orçamentos dos outros meses de 0,4 a 0,7 s depois, redesenhando a tela 9 vezes. Agora *inicializarErenderizarApp* as liga **antes** de *carregarDadosIniciais*, e a página aparece completa de uma vez (cerca de 0,5 s depois do login, contra cerca de 0,95 s), sem redesenhos extras. Como a ordem de chegada passou a variar, há três proteções:
+  - **Junção das transações:** *carregarDadosIniciais* não substitui mais *state.transacoes*; junta as transações dos 3 meses consultados com as transações de patrimônio de outros meses que a escuta permanente já tiver trazido (sem repetir ids). Sem isso, as operações de patrimônio dos demais meses sumiriam da memória até a próxima alteração, e a árvore e os saldos ficariam errados.
+  - **Junção dos orçamentos:** troca só os orçamentos dos 3 meses consultados e mantém os dos outros meses que a escuta já tiver trazido. A verificação da migração de orçamentos legados (sem mês) continua olhando só os 3 meses consultados, como antes.
+  - **Trava de redesenho:** enquanto *state.carregamentoInicialConcluido* for *false*, o *update()* das escutas só atualiza as listas de seleção dos formulários (*popularSeletoresFixos*), sem redesenhar a tela, e a escuta das transações de patrimônio não atualiza o Resumo Financeiro. A trava é liberada logo antes do primeiro desenho, que usa tudo o que já tiver chegado, e volta a *false* ao sair da conta. Sem ela, a Home e o Resumo apareceriam por um instante com números "pela metade" (ex.: saldo sem as receitas).
+
+- **Medido e descartado (não refazer sem nova medição):** tirar as bibliotecas do PDF (jsPDF e autoTable) da abertura — custam de 0,01 a 0,03 s, porque ficam guardadas no navegador; juntar os redesenhos das escutas — custavam cerca de 35 ms no total (e a Melhoria B os eliminou); fazer o porteiro (*sw.js*) usar primeiro a cópia guardada — ganharia cerca de 0,3 s, mas uma versão publicada só apareceria na segunda abertura, o problema do iPhone que o porteiro resolveu (item 11).
+
+- **Ficou fora do alcance:** a confirmação do login com o servidor do Firebase (*getAccountInfo*, de 0,3 a 0,7 s) e o tempo de o navegador ou o app abrir a janela. **Possível próximo passo, não feito:** a memória do banco no aparelho (*cache persistente* do Firestore), que só traria ganho real se a forma de carregar também mudasse, porque as consultas iniciais continuariam esperando o servidor.
+
+- **Procedimento:** por depender do volume de dados da conta real e do app publicado, essas alterações foram testadas diretamente na conta real, depois do merge (ver a exceção registrada no *CLAUDE.md*). As marcações temporárias de medição foram retiradas ao final.
+
 **📊 REGRAS DE CÁLCULO E GESTÃO PATRIMONIAL**
 
 **1. Motor de Cálculo Centralizado — Single Source of Truth (🆕 agosto/2026)**
@@ -555,7 +572,7 @@ O módulo **reports.js** abriga a função soberana *obterDadosFinanceirosAgrupa
 
 - **style.css:** estilização completa, regras de visibilidade (privacidade, inclusive as de *.valor-privado*), design de "baldes" (inclusive nos IDs da Home), padronização dos botões *.btn-pat-home*, classe *.modal-aberto* com Scroll Offset, ancoragem de topo do *\#modalDetalhesPatrimonio*, *.sticky-month-bar* (com o *.main-content* sem *overflow-y*), sidebar presa no computador (*position: sticky*, com a compensação *--deslocamento-modal* para modais), linha do tempo e responsividade mobile.
 
-- **js/main.js:** o Orquestrador Central. Gerencia a autenticação (login, cadastro, verificação de e-mail e saída, via Firebase Auth), snapshots do Firebase, ouvintes de eventos ligados aos containers da Home, navegação blindada e alternância de contexto na sidebar. Os formulários fecham ao salvar; só o modal da fatura permanece aberto ao fundo para conferência.
+- **js/main.js:** o Orquestrador Central. Gerencia a autenticação (login, cadastro, verificação de e-mail e saída, via Firebase Auth), a sequência de abertura (consultas iniciais e escutas ligadas juntas, com a trava de redesenho; ver item 12 da Lógica de Funcionamento), snapshots do Firebase, ouvintes de eventos ligados aos containers da Home, navegação blindada e alternância de contexto na sidebar. Os formulários fecham ao salvar; só o modal da fatura permanece aberto ao fundo para conferência.
 
 - **manifest.json / favicon.png:** configurações do PWA.
 
@@ -563,7 +580,7 @@ O módulo **reports.js** abriga a função soberana *obterDadosFinanceirosAgrupa
 
 **Módulos (js/modules/)**
 
-- **1. state.js:** estado global do app. Armazena transações, orçamentos, ciclos, *faturasConferidas*, *trackerActiveTabIndex*, *patrimonioCategorias*, *patrimonioVisaoProjetada* (modo real ou projetado do patrimônio), *modoVisualizacao* (controla os sete contextos da Home), *pessoasTerceirosExpandidas* (pessoas com a lista aberta em Despesas de terceiros), *cartoesAbaAtiva* (aba ativa em Cartões de crédito), o array *mesesCarregados* (apenas cache de rede do Firestore, não é ponteiro de data) e os **cinco ponteiros temporais**: *currentDate* (âncora da Home), *reportDate*, *currentFaturaDate*, *dividasTerceirosDate* e *currentPatrimonioExtratoDate*.
+- **1. state.js:** estado global do app. Armazena transações, orçamentos, ciclos, *faturasConferidas*, *trackerActiveTabIndex*, *patrimonioCategorias*, *patrimonioVisaoProjetada* (modo real ou projetado do patrimônio), *modoVisualizacao* (controla os sete contextos da Home), *pessoasTerceirosExpandidas* (pessoas com a lista aberta em Despesas de terceiros), *cartoesAbaAtiva* (aba ativa em Cartões de crédito), *carregamentoInicialConcluido* (trava de redesenho durante a abertura do app; ver item 12 da Lógica de Funcionamento), o array *mesesCarregados* (apenas cache de rede do Firestore, não é ponteiro de data) e os **cinco ponteiros temporais**: *currentDate* (âncora da Home), *reportDate*, *currentFaturaDate*, *dividasTerceirosDate* e *currentPatrimonioExtratoDate*.
 
 - **2. constants.js:** tipos fixos de transação (Receita/Despesa/Patrimônio/Transporte), categorias de despesa (Ordinária/Cartão de crédito), Frequências e mapeamento de operações patrimoniais (ex.: OPERACAO_PATRIMONIO.AMORTIZACAO).
 
