@@ -47,16 +47,21 @@ document.addEventListener("DOMContentLoaded", () => {
         if (appContainer) appContainer.style.display = "flex";
         elements.sidebarFooter.style.display = "block";
 
-        try {
-          const userDocRef = db.collection("users").doc(state.currentUser.uid);
-          const userDoc = await userDocRef.get();
-          if (userDoc.exists) {
-            authMod.exibirDataUltimaAtualizacao(userDoc.data().lastModified);
-          }
-        } catch (error) {
-          console.error("Erro ao buscar dados:", error);
-        }
-        window.finanTempo?.("consulta da Última Atualização concluída (spinner sai)"); // TEMPORÁRIO (medição)
+        // Busca a data da "Última Atualização" sem esperar a resposta: o spinner sai
+        // e os dados começam a carregar na hora; a frase aparece quando a resposta chegar
+        db.collection("users")
+          .doc(state.currentUser.uid)
+          .get()
+          .then((userDoc) => {
+            window.finanTempo?.("consulta da Última Atualização concluída"); // TEMPORÁRIO (medição)
+            if (userDoc.exists) {
+              authMod.exibirDataUltimaAtualizacao(userDoc.data().lastModified);
+            }
+          })
+          .catch((error) => {
+            console.error("Erro ao buscar dados:", error);
+          });
+        window.finanTempo?.("spinner sai"); // TEMPORÁRIO (medição)
         utils.hideSpinner();
         inicializarErenderizarApp();
       } else {
