@@ -3,7 +3,6 @@ export const state = {
   currentDate: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
   reportDate: new Date(),
   isDuringRegistration: false,
-  carregamentoInicialConcluido: false, // Enquanto false, as escutas do Firebase só guardam os dados, sem redesenhar a tela (abertura do app)
   transacoes: [],
   cartoes: [],
   ajustesFatura: [],
