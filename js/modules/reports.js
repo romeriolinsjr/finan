@@ -9,7 +9,10 @@ import {
   corDoSaldo,
   formatarPercentual,
 } from "./utils.js";
-import { calcularCrescimentoPatrimonial } from "./patrimony.js";
+import {
+  calcularCrescimentoPatrimonial,
+  detalharCrescimentoPatrimonial,
+} from "./patrimony.js";
 
 // --- MOTOR DE CÁLCULO CENTRALIZADO (O "CÉREBRO" DO FINAN) ---
 /**
@@ -332,7 +335,7 @@ export function popularModalRelatorio(date) {
           <div class="relatorio-item-analise" style="font-weight: bold; border-left-color: #f1c40f;">
             <span>Taxa de Investimento Líquido</span> <strong>${formatarPercentual(dados.taxaInvestimento)}</strong>
           </div>
-          <div class="relatorio-item-analise" style="font-weight: bold; border-left-color: #2c3e50;" title="Taxa de crescimento patrimonial no ciclo (somente Formação de Ativos)">
+          <div class="relatorio-item-analise clicavel" data-crescimento-patrimonial="true" style="font-weight: bold; border-left-color: #2c3e50;" title="Taxa de crescimento patrimonial no ciclo (somente Formação de Ativos)">
             <span>Crescimento patrimonial</span> <strong>${formatarPercentual(calcularCrescimentoPatrimonial(mesAno).percentual)}</strong>
           </div>
         </div>
@@ -496,6 +499,87 @@ export function popularModalRelatorio(date) {
 
   document.getElementById("relatorio-secao-analise-orcamentos").innerHTML =
     `<section class="relatorio-secao"><h3>Análise de Orçamentos</h3><div class="relatorio-orcamento-lista">${orcamentosHTML}</div><div class="relatorio-orcamento-total"><span>TOTAIS</span><div class="orcamento-valores"><small>Previsto: ${valorPrivado(dados.totalPrevistoOrcamentos)}</small><small>Gasto: ${valorPrivado(dados.totalGastoRealOrcamentos)}</small><strong style="color:${corDoSaldo(saldoNosCartoes)}">Saldo nos cartões: ${valorPrivado(saldoNosCartoes)}</strong><strong style="color:${corDoSaldo(saldoTotalOrcamentos)}">Saldo total: ${valorPrivado(saldoTotalOrcamentos)}</strong></div></div></section>`;
+}
+
+/**
+ * Drill-down do "Crescimento patrimonial": de onde veio o crescimento do mês, conta a conta
+ * (somente Formação de Ativos, em Saldo Real). Os números vêm de patrimony.js; o percentual é o da TCP.
+ */
+export function abrirDetalhesCrescimentoPatrimonial(date, callbackAbrir) {
+  const mesAno = getMesAnoChave(date);
+  const detalhe = detalharCrescimentoPatrimonial(mesAno);
+  const percentual = calcularCrescimentoPatrimonial(mesAno).percentual;
+
+  elements.detalhesFiltroRelatorioTitulo.textContent = "Crescimento patrimonial";
+  const listaUl = elements.listaDetalhesFiltroRelatorioUl;
+  listaUl.innerHTML = "";
+
+  // Resumo do topo: saldos de início e fim do mês e o crescimento em reais e em percentual
+  const notaSaldoReal = detalhe.usaCorteReal
+    ? `<div style="font-size:0.8em; color:#7f8c8d; font-style:italic; margin-top:6px;">Saldos reais em ${new Date().toLocaleDateString("pt-BR")}, sem operações agendadas.</div>`
+    : "";
+  const liResumo = document.createElement("li");
+  liResumo.style.cssText =
+    "background:#f4f6f8; border-left:4px solid #2c3e50; padding:10px 12px; margin-bottom:12px; border-radius:4px; list-style:none;";
+  liResumo.innerHTML = `
+    <div style="display:flex; justify-content:space-between; gap:10px; font-size:0.9em; margin-bottom:4px;"><span>Saldo no início do mês</span><span>${valorPrivado(detalhe.saldoInicial)}</span></div>
+    <div style="display:flex; justify-content:space-between; gap:10px; font-size:0.9em; margin-bottom:6px;"><span>Saldo no fim do mês</span><span>${valorPrivado(detalhe.saldoFinal)}</span></div>
+    <div style="display:flex; justify-content:space-between; gap:10px; font-weight:600;"><span>Crescimento no mês</span><span style="color:${corDoSaldo(detalhe.acrescimoTotal)}">${valorPrivado(detalhe.acrescimoTotal)} (${formatarPercentual(percentual)})</span></div>
+    <div style="font-size:0.8em; color:#7f8c8d; margin-top:6px;">Somente contas de Formação de Ativos.</div>
+    ${notaSaldoReal}`;
+  listaUl.appendChild(liResumo);
+
+  if (detalhe.contas.length === 0) {
+    const liVazio = document.createElement("li");
+    liVazio.textContent = "Nenhuma movimentação nas contas de Formação de Ativos neste mês.";
+    listaUl.appendChild(liVazio);
+  }
+
+  // Uma linha por conta: nome e acréscimo do mês; abaixo, a composição (só o que houve no mês)
+  detalhe.contas.forEach((conta) => {
+    const partes = [];
+    if (conta.aportes !== 0) partes.push(`Aportes ${valorPrivado(conta.aportes)}`);
+    if (conta.resgates !== 0)
+      partes.push(`Resgates ${valorPrivado(-conta.resgates)}`);
+    if (conta.ajustes !== 0) partes.push(`Ajustes ${valorPrivado(conta.ajustes)}`);
+    if (conta.amortizacoes !== 0)
+      partes.push(`Amortizações ${valorPrivado(-conta.amortizacoes)}`);
+    if (conta.saldoInicialConta !== 0)
+      partes.push(`Saldo inicial da conta ${valorPrivado(conta.saldoInicialConta)}`);
+    if (conta.saidaEncerramento !== 0)
+      partes.push(`Saldo da conta encerrada ${valorPrivado(-conta.saidaEncerramento)}`);
+    if (conta.outrosEfeitos !== 0)
+      partes.push(
+        `Outros efeitos (operações agendadas) ${valorPrivado(conta.outrosEfeitos)}`,
+      );
+
+    const tagEncerrada = conta.encerrada
+      ? '<span class="status-excluido" style="background: #95a5a6; color: white; padding: 2px 6px; border-radius: 4px; font-size: 0.75em; margin-left: 6px; font-weight: normal; vertical-align: middle;">Encerrada</span>'
+      : "";
+
+    const li = document.createElement("li");
+    li.style.cssText = "padding:10px 5px; border-bottom:1px solid #eee;";
+    li.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <span>${conta.nome}${tagEncerrada}</span>
+        <strong style="color:${corDoSaldo(conta.acrescimo)}">${valorPrivado(conta.acrescimo)}</strong>
+      </div>
+      <div style="font-size:0.8em; color:#7f8c8d; margin-top:4px;">${partes.join(" · ")}</div>`;
+    listaUl.appendChild(li);
+  });
+
+  if (detalhe.contasSemMovimento > 0) {
+    const liSemMov = document.createElement("li");
+    liSemMov.style.cssText =
+      "font-size:0.8em; color:#7f8c8d; padding:10px 5px; list-style:none;";
+    liSemMov.textContent =
+      detalhe.contasSemMovimento === 1
+        ? "1 conta sem movimentação no mês."
+        : `${detalhe.contasSemMovimento} contas sem movimentação no mês.`;
+    listaUl.appendChild(liSemMov);
+  }
+
+  callbackAbrir(elements.modalDetalhesFiltroRelatorio);
 }
 
 export function abrirDetalhesFiltroRelatorio(

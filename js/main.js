@@ -1603,6 +1603,14 @@ document.addEventListener("DOMContentLoaded", () => {
     // 1. Drill-down de Categorias (Despesas e Patrimônio)
     const itemAnalise = e.target.closest(".relatorio-item-analise.clicavel");
     if (itemAnalise) {
+      // Crescimento patrimonial: detalhamento por conta de Formação de Ativos
+      if (itemAnalise.dataset.crescimentoPatrimonial) {
+        reports.abrirDetalhesCrescimentoPatrimonial(
+          state.reportDate,
+          ui.abrirModalEspecifico,
+        );
+        return;
+      }
       const { cat, freq, tipoPatrimonio } = itemAnalise.dataset;
       reports.abrirDetalhesFiltroRelatorio(
         cat,

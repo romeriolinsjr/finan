@@ -6,6 +6,7 @@ import {
   valorPrivado,
   registrarUltimaAlteracao,
   getMesAnoChave,
+  arredondarCentavos,
 } from "./utils.js";
 
 /**
@@ -116,6 +117,133 @@ export function calcularCrescimentoPatrimonial(mesAno) {
         : 0;
 
   return { saldoInicial, saldoFinal, percentual };
+}
+
+/**
+ * Detalhamento do crescimento patrimonial do mês por conta (somente Formação de Ativos, em Saldo Real),
+ * para o modal aberto pela linha "Crescimento patrimonial" dos Relatórios.
+ * Usa os mesmos critérios de calcularCrescimentoPatrimonial (contaVisivelNoMes e obterSaldoRealItemNoMes),
+ * por isso a soma das contas é igual ao S inicial e ao S final da TCP.
+ * Acréscimo de cada conta = fechamento do mês − fechamento do mês anterior; a composição separa
+ * aportes, resgates, ajustes e amortizações do mês, o saldo inicial de conta aberta no mês, o saldo
+ * de conta encerrada no mês anterior e, se sobrar diferença, "outros efeitos" (operações agendadas).
+ */
+export function detalharCrescimentoPatrimonial(mesAno) {
+  const [ano, mes] = mesAno.split("-").map(Number);
+  // Proteção de dia 1 contra o month overflow
+  const mesAnoAnterior = getMesAnoChave(new Date(ano, mes - 2, 1));
+
+  // Mesma regra de obterSaldoRealItemNoMes: no mês atual e nos futuros, só operações com data até hoje
+  const hoje = new Date();
+  const usaCorteReal = mesAno >= getMesAnoChave(hoje);
+  const dataHojeStr = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}-${String(hoje.getDate()).padStart(2, "0")}`;
+
+  const idsCategoriasAtivos = (state.patrimonioCategorias || [])
+    .filter(
+      (cat) =>
+        cat.tipo === CONSTS.SUBTIPO_PATRIMONIO.ATIVO || cat.tipo === "ativo",
+    )
+    .map((cat) => cat.id);
+
+  let saldoInicial = 0;
+  let saldoFinal = 0;
+  let contasSemMovimento = 0;
+  const contas = [];
+
+  (state.patrimonioSubcategorias || [])
+    .filter((sub) => idsCategoriasAtivos.includes(sub.categoriaId))
+    .forEach((sub) => {
+      const visivelFim = contaVisivelNoMes(sub, mesAno);
+      const visivelInicio = contaVisivelNoMes(sub, mesAnoAnterior);
+      if (!visivelFim && !visivelInicio) return;
+
+      const abertura = visivelInicio
+        ? obterSaldoRealItemNoMes(sub.id, mesAnoAnterior)
+        : 0;
+      const fechamento = visivelFim
+        ? obterSaldoRealItemNoMes(sub.id, mesAno)
+        : 0;
+      saldoInicial += abertura;
+      saldoFinal += fechamento;
+      const acrescimo = arredondarCentavos(fechamento - abertura);
+
+      let aportes = 0;
+      let resgates = 0;
+      let ajustes = 0;
+      let amortizacoes = 0;
+      let qtdOperacoes = 0;
+      let saldoInicialConta = 0;
+      let saidaEncerramento = 0;
+
+      if (visivelFim) {
+        (state.transacoes || [])
+          .filter((t) => {
+            if (t.patrimonioId !== sub.id || t.tipo !== "patrimonio")
+              return false;
+            if (t.mesAnoReferencia !== mesAno) return false;
+            const dataOp = t.dataOperacao || "";
+            if (usaCorteReal && dataOp && dataOp > dataHojeStr) return false;
+            return true;
+          })
+          .forEach((t) => {
+            const v = Number(t.valor) || 0;
+            qtdOperacoes++;
+            if (t.operacao === "aporte") aportes += v;
+            else if (t.operacao === "resgate") resgates += v;
+            else if (t.operacao === "ajuste") ajustes += v;
+            else if (t.operacao === "amortizacao") amortizacoes += v;
+          });
+        // Conta aberta no mês: o saldo inicial entra no fechamento sem ter estado na abertura
+        if (!visivelInicio) saldoInicialConta = Number(sub.saldoInicial) || 0;
+      } else {
+        // Conta encerrada no mês anterior: o saldo que tinha sai do patrimônio
+        saidaEncerramento = abertura;
+      }
+
+      const explicado =
+        aportes -
+        resgates +
+        ajustes -
+        amortizacoes +
+        saldoInicialConta -
+        saidaEncerramento;
+      const outrosEfeitos = arredondarCentavos(acrescimo - explicado);
+
+      // Contas sem nenhuma movimentação ficam fora da lista (só contadas)
+      if (
+        qtdOperacoes === 0 &&
+        acrescimo === 0 &&
+        arredondarCentavos(saldoInicialConta) === 0
+      ) {
+        if (visivelFim) contasSemMovimento++;
+        return;
+      }
+
+      contas.push({
+        id: sub.id,
+        nome: sub.nome,
+        encerrada: !visivelFim,
+        acrescimo,
+        aportes: arredondarCentavos(aportes),
+        resgates: arredondarCentavos(resgates),
+        ajustes: arredondarCentavos(ajustes),
+        amortizacoes: arredondarCentavos(amortizacoes),
+        saldoInicialConta: arredondarCentavos(saldoInicialConta),
+        saidaEncerramento: arredondarCentavos(saidaEncerramento),
+        outrosEfeitos,
+      });
+    });
+
+  contas.sort((a, b) => b.acrescimo - a.acrescimo);
+
+  return {
+    saldoInicial: arredondarCentavos(saldoInicial),
+    saldoFinal: arredondarCentavos(saldoFinal),
+    acrescimoTotal: arredondarCentavos(saldoFinal - saldoInicial),
+    usaCorteReal,
+    contas,
+    contasSemMovimento,
+  };
 }
 
 /**
