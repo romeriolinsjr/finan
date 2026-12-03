@@ -99,12 +99,18 @@ document.addEventListener("DOMContentLoaded", () => {
       state.cartoes = [];
       state.orcamentos = [];
       state.mesesCarregados = [];
+      state.carregamentoInicialConcluido = false;
     }
   });
 
   async function inicializarErenderizarApp() {
     elements.currentMonthDisplay.textContent = "Carregando dados...";
     elements.listaTransacoesUl.innerHTML = "<li>Carregando...</li>";
+
+    // Liga as escutas em tempo real junto com as consultas iniciais (e não depois do primeiro desenho).
+    // Até o fim do carregamento inicial, elas só guardam os dados, sem redesenhar a tela.
+    state.carregamentoInicialConcluido = false;
+    carregarDadosDoFirestore();
 
     // 1. Carrega os meses da janela (Anterior, Atual, Próximo)
     await carregarDadosIniciais();
@@ -162,9 +168,10 @@ document.addEventListener("DOMContentLoaded", () => {
       window.finanTempo?.(`orçamentos fixos conferidos (${promessasFixos.length} gravados)`); // TEMPORÁRIO (medição)
     }
 
+    // Fim do carregamento inicial: o primeiro desenho usa também o que as escutas já tiverem trazido
+    state.carregamentoInicialConcluido = true;
     ui.updateMonthDisplay(ui.renderizarTransacoesDoMes);
     window.finanTempo?.("primeiro desenho com dados concluído"); // TEMPORÁRIO (medição)
-    carregarDadosDoFirestore();
     ui.inicializarVisibilidade();
   }
 
@@ -202,15 +209,33 @@ document.addEventListener("DOMContentLoaded", () => {
         `8 consultas iniciais concluídas (transações ${tSnap.size}, cartões ${cSnap.size}, orçamentos ${oSnap.size}, cadeados ${ofSnap.size}, ajustes ${aSnap.size}, terceiros ${dSnap.size}, pessoas ${pSnap.size}, faturas conferidas ${fcSnap.size})`,
       );
 
-      state.transacoes = tSnap.docs.map((doc) => ({
+      // Junta, em vez de substituir: mantém as transações de patrimônio de todos os meses
+      // que a escuta permanente já tiver trazido (as escutas são ligadas junto com estas consultas)
+      const transacoesIniciais = tSnap.docs.map((doc) => ({
         ...doc.data(),
         id: doc.id,
       }));
+      const idsTransacoesIniciais = new Set(
+        transacoesIniciais.map((t) => t.id),
+      );
+      state.transacoes = [
+        ...transacoesIniciais,
+        ...state.transacoes.filter(
+          (t) => t.tipo === "patrimonio" && !idsTransacoesIniciais.has(t.id),
+        ),
+      ];
       state.cartoes = cSnap.docs.map((doc) => ({ ...doc.data(), id: doc.id }));
-      state.orcamentos = oSnap.docs.map((doc) => ({
-        ...doc.data(),
-        id: doc.id,
-      }));
+      // Junta, em vez de substituir: troca só os orçamentos dos 3 meses consultados e mantém
+      // os dos outros meses que a escuta de orçamentos já tiver trazido
+      state.orcamentos = [
+        ...state.orcamentos.filter(
+          (o) => !mesesParaBaixar.includes(o.mesAnoReferencia),
+        ),
+        ...oSnap.docs.map((doc) => ({
+          ...doc.data(),
+          id: doc.id,
+        })),
+      ];
       state.orcamentosFechados = ofSnap.docs.map((doc) => ({
         ...doc.data(),
         id: doc.id,
@@ -231,7 +256,11 @@ document.addEventListener("DOMContentLoaded", () => {
       })); // NOVO
 
       // 1. Migração de Legados (caso não existam orçamentos com mês)
-      const orcsComMes = state.orcamentos.filter((o) => o.mesAnoReferencia);
+      // Considera só os 3 meses consultados, como antes de a escuta de orçamentos ser ligada junto
+      const orcsComMes = state.orcamentos.filter(
+        (o) =>
+          o.mesAnoReferencia && mesesParaBaixar.includes(o.mesAnoReferencia),
+      );
       if (orcsComMes.length === 0) {
         const legacySnap = await userCollections.collection("orcamentos").get();
         const legacyBudgets = legacySnap.docs
@@ -384,6 +413,10 @@ document.addEventListener("DOMContentLoaded", () => {
       // Atualiza os seletores (Cartões, Orçamentos, Pessoas) para manter a reatividade nos modais
       trans.popularSeletoresFixos();
 
+      // Durante o carregamento inicial, só guarda os dados: o primeiro desenho é feito uma vez,
+      // ao fim de inicializarErenderizarApp, evitando números "pela metade" na abertura
+      if (!state.carregamentoInicialConcluido) return;
+
       if (elements.searchInput.value.trim() === "")
         ui.renderizarTransacoesDoMes();
       else
@@ -528,7 +561,11 @@ document.addEventListener("DOMContentLoaded", () => {
           update();
 
           // Re-renderiza o resumo financeiro para garantir que o saldo da Home esteja ciente dos aportes/resgates
-          if (typeof ui !== "undefined" && ui.atualizarResumoFinanceiro) {
+          if (
+            state.carregamentoInicialConcluido &&
+            typeof ui !== "undefined" &&
+            ui.atualizarResumoFinanceiro
+          ) {
             ui.atualizarResumoFinanceiro();
           }
         }),
