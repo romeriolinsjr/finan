@@ -18,11 +18,16 @@ import * as patrimony from "./modules/patrimony.js";
 import * as backup from "./modules/backup.js";
 import * as transporte from "./modules/transporte.js";
 
+// TEMPORÁRIO (medição do tempo de abertura)
+window.finanTempo?.("módulos do Finan carregados (main.js começou)");
+
 document.addEventListener("DOMContentLoaded", () => {
   console.log("Finan Modularizado - JS Carregado");
+  window.finanTempo?.("DOMContentLoaded"); // TEMPORÁRIO (medição)
 
   // --- Lógica de Autenticação Blindada ---
   auth.onAuthStateChanged(async (user) => {
+    window.finanTempo?.("login confirmado pelo Firebase"); // TEMPORÁRIO (medição)
     const appContainer = document.querySelector(".app-container");
     if (state.isDuringRegistration) return;
     if (appContainer) appContainer.style.display = "none";
@@ -51,6 +56,7 @@ document.addEventListener("DOMContentLoaded", () => {
         } catch (error) {
           console.error("Erro ao buscar dados:", error);
         }
+        window.finanTempo?.("consulta da Última Atualização concluída (spinner sai)"); // TEMPORÁRIO (medição)
         utils.hideSpinner();
         inicializarErenderizarApp();
       } else {
@@ -148,9 +154,11 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
       if (promessasFixos.length > 0) await Promise.all(promessasFixos);
+      window.finanTempo?.(`orçamentos fixos conferidos (${promessasFixos.length} gravados)`); // TEMPORÁRIO (medição)
     }
 
     ui.updateMonthDisplay(ui.renderizarTransacoesDoMes);
+    window.finanTempo?.("primeiro desenho com dados concluído"); // TEMPORÁRIO (medição)
     carregarDadosDoFirestore();
     ui.inicializarVisibilidade();
   }
@@ -184,6 +192,10 @@ document.addEventListener("DOMContentLoaded", () => {
           userCollections.collection("pessoas").get(),
           userCollections.collection("faturasConferidas").get(), // NOVO
         ]);
+      // TEMPORÁRIO (medição)
+      window.finanTempo?.(
+        `8 consultas iniciais concluídas (transações ${tSnap.size}, cartões ${cSnap.size}, orçamentos ${oSnap.size}, cadeados ${ofSnap.size}, ajustes ${aSnap.size}, terceiros ${dSnap.size}, pessoas ${pSnap.size}, faturas conferidas ${fcSnap.size})`,
+      );
 
       state.transacoes = tSnap.docs.map((doc) => ({
         ...doc.data(),
@@ -249,6 +261,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       state.mesesCarregados = [...mesesParaBaixar];
+      window.finanTempo?.("migração e propagação de orçamentos conferidas"); // TEMPORÁRIO (medição)
     } catch (error) {
       console.error("Erro dados iniciais:", error);
     }
@@ -350,7 +363,19 @@ document.addEventListener("DOMContentLoaded", () => {
     state.activeUnsubscribers.forEach((unsub) => unsub());
     state.activeUnsubscribers = [];
 
+    // TEMPORÁRIO (medição): marca a 1ª chegada de cada escuta e conta os redesenhos
+    const escutasJaChegaram = new Set();
+    const marcarEscuta = (nome, s) => {
+      if (escutasJaChegaram.has(nome)) return;
+      escutasJaChegaram.add(nome);
+      window.finanTempo?.(
+        `escuta "${nome}" chegou${s ? ` (${s.size} documentos)` : ""}`,
+      );
+    };
+    let contadorRedesenhos = 0;
+
     const update = () => {
+      const inicioRedesenho = performance.now(); // TEMPORÁRIO (medição)
       // Atualiza os seletores (Cartões, Orçamentos, Pessoas) para manter a reatividade nos modais
       trans.popularSeletoresFixos();
 
@@ -361,11 +386,18 @@ document.addEventListener("DOMContentLoaded", () => {
           elements.searchInput.value,
           ui.renderizarTransacoesDoMes,
         );
+      // TEMPORÁRIO (medição)
+      contadorRedesenhos++;
+      if (contadorRedesenhos <= 20)
+        window.finanTempo?.(
+          `redesenho nº ${contadorRedesenhos} (levou ${Math.round(performance.now() - inicioRedesenho)} ms)`,
+        );
     };
 
     // 1. ESCUTA DO DOCUMENTO DO USUÁRIO (Restaura e mantém Data da Última Alteração)
     state.activeUnsubscribers.push(
       userRef.onSnapshot((doc) => {
+        marcarEscuta("documento do usuário", null); // TEMPORÁRIO (medição)
         if (doc.exists) {
           authMod.exibirDataUltimaAtualizacao(doc.data().lastModified);
         }
@@ -378,6 +410,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // ESCUTA DE CARTÕES (Garante reatividade em tempo real na exclusão/edição)
     state.activeUnsubscribers.push(
       userRef.collection("cartoes").onSnapshot((s) => {
+        marcarEscuta("cartoes", s); // TEMPORÁRIO (medição)
         state.cartoes = s.docs.map((d) => ({ ...d.data(), id: d.id }));
         update();
       }),
@@ -386,6 +419,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // 2. ESCUTA DE ORÇAMENTOS
     state.activeUnsubscribers.push(
       userRef.collection("orcamentos").onSnapshot((s) => {
+        marcarEscuta("orcamentos", s); // TEMPORÁRIO (medição)
         state.orcamentos = s.docs.map((d) => ({ ...d.data(), id: d.id }));
         console.log("State: Orçamentos atualizados via Snapshot.");
         update();
@@ -395,6 +429,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // 3. ESCUTA DE CADEADOS (ORÇAMENTOS FECHADOS)
     state.activeUnsubscribers.push(
       userRef.collection("orcamentosFechados").onSnapshot((s) => {
+        marcarEscuta("orcamentosFechados", s); // TEMPORÁRIO (medição)
         state.orcamentosFechados = s.docs.map((d) => ({
           ...d.data(),
           id: d.id,
@@ -406,6 +441,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // 4. ESCUTA DE AJUSTES DE FATURA
     state.activeUnsubscribers.push(
       userRef.collection("ajustesFatura").onSnapshot((s) => {
+        marcarEscuta("ajustesFatura", s); // TEMPORÁRIO (medição)
         state.ajustesFatura = s.docs.map((d) => ({ ...d.data(), id: d.id }));
         update();
       }),
@@ -414,6 +450,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // 5. ESCUTA DE DÍVIDAS DE TERCEIROS
     state.activeUnsubscribers.push(
       userRef.collection("dividasTerceiros").onSnapshot((s) => {
+        marcarEscuta("dividasTerceiros", s); // TEMPORÁRIO (medição)
         state.dividasTerceiros = s.docs.map((d) => ({ ...d.data(), id: d.id }));
         update();
       }),
@@ -422,6 +459,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // 6. ESCUTA DE PESSOAS
     state.activeUnsubscribers.push(
       userRef.collection("pessoas").onSnapshot((s) => {
+        marcarEscuta("pessoas", s); // TEMPORÁRIO (medição)
         state.pessoas = s.docs.map((d) => ({ ...d.data(), id: d.id }));
         state.pessoas.sort((a, b) => a.nome.localeCompare(b.nome));
         if (elements.modalGerenciarPessoas.style.display === "flex") {
@@ -433,6 +471,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // ESCUTA DE FATURAS CONFERIDAS (Selo de Conferência)
     state.activeUnsubscribers.push(
       userRef.collection("faturasConferidas").onSnapshot((s) => {
+        marcarEscuta("faturasConferidas", s); // TEMPORÁRIO (medição)
         state.faturasConferidas = s.docs.map((d) => ({
           ...d.data(),
           id: d.id,
@@ -444,6 +483,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // 8. ESCUTA DE CATEGORIAS DE PATRIMÔNIO
     state.activeUnsubscribers.push(
       userRef.collection("patrimonioCategorias").onSnapshot((s) => {
+        marcarEscuta("patrimonioCategorias", s); // TEMPORÁRIO (medição)
         state.patrimonioCategorias = s.docs.map((d) => ({
           ...d.data(),
           id: d.id,
@@ -455,6 +495,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // 9. ESCUTA DE SUB-CATEGORIAS DE PATRIMÔNIO
     state.activeUnsubscribers.push(
       userRef.collection("patrimonioSubcategorias").onSnapshot((s) => {
+        marcarEscuta("patrimonioSubcategorias", s); // TEMPORÁRIO (medição)
         state.patrimonioSubcategorias = s.docs.map((d) => ({
           ...d.data(),
           id: d.id,
@@ -469,6 +510,7 @@ document.addEventListener("DOMContentLoaded", () => {
         .collection("transacoes")
         .where("tipo", "==", "patrimonio")
         .onSnapshot((s) => {
+          marcarEscuta("transações de patrimônio", s); // TEMPORÁRIO (medição)
           const transPatrimonio = s.docs.map((d) => ({
             ...d.data(),
             id: d.id,
@@ -490,6 +532,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // 7. ESCUTAS DO WEEKLY TRACKER (Persistência e Reatividade)
     state.activeUnsubscribers.push(
       userRef.collection("ciclos_tracker").onSnapshot((s) => {
+        marcarEscuta("ciclos_tracker", s); // TEMPORÁRIO (medição)
         state.ciclosTracker = s.docs.map((d) => ({ ...d.data(), id: d.id }));
         // REATIVIDADE: Atualiza se estivermos no contexto da Home
         if (state.modoVisualizacao === "weekly-tracker") {
@@ -500,6 +543,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     state.activeUnsubscribers.push(
       userRef.collection("votos_tracker").onSnapshot((s) => {
+        marcarEscuta("votos_tracker", s); // TEMPORÁRIO (medição)
         state.votosTracker = s.docs.map((d) => ({ ...d.data(), id: d.id }));
         // REATIVIDADE: Atualiza se estivermos no contexto da Home
         if (state.modoVisualizacao === "weekly-tracker") {

@@ -5,6 +5,41 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Finan</title>
 
+    <!-- TEMPORÁRIO (medição do tempo de abertura): registra no console (F12) o tempo de cada fase.
+         Sai junto com todas as chamadas a finanTempo depois da medição. -->
+    <script>
+      (function () {
+        const marcas = [];
+        window.finanTempo = function (rotulo) {
+          const s = (performance.now() / 1000).toFixed(2);
+          marcas.push(s + "s  " + rotulo);
+          console.log("[Tempo] " + s + "s — " + rotulo);
+        };
+        window.finanTempo("início da leitura do HTML");
+        window.addEventListener("load", function () {
+          window.finanTempo("página carregada (evento load)");
+          // Resumo para copiar: 15 segundos depois, com as marcas e os arquivos mais demorados
+          setTimeout(function () {
+            const arquivos = performance
+              .getEntriesByType("resource")
+              .map(function (r) {
+                const nome = r.name.split("?")[0].split("/").slice(-1)[0] || r.name;
+                return (
+                  "  " + nome +
+                  ": começou em " + (r.startTime / 1000).toFixed(2) +
+                  "s, levou " + Math.round(r.duration) + " ms" +
+                  (r.transferSize ? ", " + Math.round(r.transferSize / 1024) + " kB" : "")
+                );
+              });
+            console.log(
+              "[Tempo] RESUMO\n" + marcas.join("\n") +
+              "\n\nArquivos (" + arquivos.length + "):\n" + arquivos.join("\n")
+            );
+          }, 15000);
+        });
+      })();
+    </script>
+
     <!-- NOVO: Configurações do PWA (Progressive Web App) -->
     <link rel="manifest" href="manifest.json" />
     <meta name="theme-color" content="#2c3e50" />
@@ -1966,9 +2001,11 @@
       </div>
     </div>
     <!-- SDKs (Software Development Kits) do Firebase -->
+    <script>window.finanTempo("HTML lido até as bibliotecas do Firebase");</script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+    <script>window.finanTempo("bibliotecas do Firebase carregadas");</script>
 
     <!-- NOVO: Biblioteca de Gráficos (Chart.js) -->
 
@@ -1983,6 +2020,7 @@
       crossorigin="anonymous"
       referrerpolicy="no-referrer"
     ></script>
+    <script>window.finanTempo("bibliotecas do PDF carregadas");</script>
 
     <!-- Modal para Abrir/Configurar Ciclo -->
     <div id="modalConfigCiclo" class="modal">
@@ -2211,6 +2249,7 @@
     </div>
 
     <!-- Chamada do script principal como módulo -->
+    <script>window.finanTempo("HTML lido até o main.js");</script>
     <script type="module" src="js/main.js"></script>
 
     <!-- Porteiro de atualizações (service worker): garante que o app abra na versão mais recente -->
