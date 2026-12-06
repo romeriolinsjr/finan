@@ -7,14 +7,17 @@ import {
   registrarUltimaAlteracao,
   getMesAnoChave,
   corDoSaldo,
+  arredondarCentavos,
 } from "./utils.js";
 import { obterDadosFinanceirosAgrupados } from "./reports.js";
 
 // --- REGRAS DOS CICLOS AUTOMÁTICOS ---
 // Cada ciclo corresponde ao mês de referência SEGUINTE ao da data de início
 // (ex.: o ciclo de 15/11 a 14/12 corresponde a dezembro). A meta e o gasto do ciclo
-// vêm dos orçamentos de cartão desse mês, pelo motor (obterDadosFinanceirosAgrupados),
-// e o "Saldo do ciclo" é sempre igual ao "Saldo nos cartões" dos Relatórios do mesmo mês.
+// vêm dos orçamentos de cartão desse mês, pelo motor (obterDadosFinanceirosAgrupados):
+// a meta é a soma dos saldos desses orçamentos na abertura do ciclo (o que sobra para compras novas),
+// o gasto real são só as compras lançadas a partir do início do ciclo, e o "Saldo do ciclo"
+// é sempre igual ao "Saldo nos cartões" dos Relatórios do mesmo mês.
 
 // Carregador dos meses ainda não lidos do Firestore (garantirDadosDoMes, do main.js)
 let carregarMes = null;
@@ -225,19 +228,16 @@ function construirHTMLCiclo(ciclo, index, totalCiclos) {
   const diffTime = Math.abs(dataFim - dataInic);
   const totalDias = Math.round(diffTime / (1000 * 60 * 60 * 24)) + 1;
 
-  // Meta, gasto e saldo: orçamentos de cartão do mês do ciclo, pelo motor (os mesmos do "Saldo nos cartões")
+  // Saldo dos orçamentos de cartão do mês do ciclo, pelo motor (o mesmo do "Saldo nos cartões")
   const mesAnoCiclo = mesAnoDoCiclo(ciclo);
   const [anoCiclo, mesCiclo] = mesAnoCiclo.split("-").map(Number);
   const dataMesCiclo = new Date(anoCiclo, mesCiclo - 1, 1);
   const dadosMes = obterDadosFinanceirosAgrupados(dataMesCiclo);
-  const metaTotal = dadosMes.totalPrevistoCartoes;
   const saldoDoCiclo = dadosMes.saldoNosCartoes;
   const nomeMesCiclo = dataMesCiclo.toLocaleString("pt-BR", {
     month: "long",
     year: "numeric",
   });
-
-  const metaDiaria = metaTotal / totalDias;
 
   let diasDecorridos = 0;
   let statusDiaTexto = "";
@@ -257,20 +257,25 @@ function construirHTMLCiclo(ciclo, index, totalCiclos) {
   }
 
   // --- 2. PROCESSAMENTO DE TRANSAÇÕES ---
-  // Todas as compras de cartão do mês do ciclo (únicas, parcelas e recorrentes)
+  // Momento do lançamento (compra de cartão não tem data civil): número em milissegundos ou Timestamp do Firebase
+  const getVal = (item) => {
+    if (!item.criadoEm) return 0;
+    if (item.criadoEm.seconds) return item.criadoEm.seconds * 1000;
+    return Number(item.criadoEm) || 0;
+  };
+  // Compras novas do ciclo: as de cartão do mês do ciclo lançadas a partir das 0h do dia de início.
+  // As lançadas antes (parcelas de compras antigas, recorrentes etc., e as sem registro do lançamento)
+  // já estão descontadas do saldo dos orçamentos na abertura, que é a meta.
+  const inicioDoCicloMs = dataInic.getTime();
   const transacoesDoCiclo = state.transacoes
     .filter(
       (t) =>
         t.mesAnoReferencia === mesAnoCiclo &&
         t.tipo === CONSTS.TIPO_TRANSACAO.DESPESA &&
-        t.categoria === CONSTS.CATEGORIA_DESPESA.CARTAO_CREDITO,
+        t.categoria === CONSTS.CATEGORIA_DESPESA.CARTAO_CREDITO &&
+        getVal(t) >= inicioDoCicloMs,
     )
     .sort((a, b) => {
-      const getVal = (item) => {
-        if (!item.criadoEm) return 0;
-        if (item.criadoEm.seconds) return item.criadoEm.seconds * 1000;
-        return Number(item.criadoEm) || 0;
-      };
       const valA = getVal(a),
         valB = getVal(b);
       if (valA === 0 && valB > 0) return 1;
@@ -280,8 +285,14 @@ function construirHTMLCiclo(ciclo, index, totalCiclos) {
         : (a.nome || "").localeCompare(b.nome || "");
     });
 
-  // Gasto real: o gasto dos orçamentos de cartão do mês (motor)
-  const totalCicloAteAgora = dadosMes.totalGastoCartoes;
+  // Gasto real: só as compras novas do ciclo
+  const totalCicloAteAgora = arredondarCentavos(
+    transacoesDoCiclo.reduce((s, t) => s + (Number(t.valor) || 0), 0),
+  );
+  // Meta: saldo dos orçamentos de cartão na abertura do ciclo = saldo atual + compras novas.
+  // Recalculada a cada exibição, acompanha as mudanças nos orçamentos; e Meta − Gasto real = Saldo nos cartões
+  const metaTotal = arredondarCentavos(saldoDoCiclo + totalCicloAteAgora);
+  const metaDiaria = metaTotal / totalDias;
   const pctMensal = (
     (totalCicloAteAgora / (metaTotal || 1)) *
     100
