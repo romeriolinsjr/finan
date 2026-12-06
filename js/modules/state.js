@@ -31,7 +31,6 @@ export const state = {
   activeUnsubscribers: [], // Armazena as funções de limpeza das escutas do Firebase
   // WEEKLY TRACKER:
   ciclosTracker: [], // Armazena os ciclos ativos (Ciclo 1 e Ciclo 2)
-  votosTracker: [], // Armazena as atribuições manuais de transações a ciclos específicos
   trackerActiveTabIndex: null, // Controla qual aba de ciclo está visível (0 ou 1)
   homeActiveTab: "gerais", // Define a aba ativa na tela inicial (gerais ou patrimoniais)
   cartoesAbaAtiva: "minhas", // Aba ativa em Cartões de crédito ("minhas" ou "totais"); mantida ao trocar de mês ou de menu

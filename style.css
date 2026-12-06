@@ -2085,20 +2085,6 @@ body.modal-aberto {
   gap: 10px;
 }
 
-.btn-transfer {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 1.2em;
-  padding: 0;
-  color: #3498db;
-  transition: transform 0.2s;
-}
-
-.btn-transfer:hover {
-  transform: scale(1.2);
-}
-
 @media (max-width: 768px) {
   .tracker-cycle-card {
     padding: 10px; /* Reduz o padding interno do card do ciclo */

@@ -768,42 +768,6 @@ export async function atualizarTransacaoExistente(dados) {
         .doc(state.editingTransactionId);
       await transRef.update(dadosParaAtualizar);
 
-      // LÓGICA DE CAPTURA NA EDIÇÃO (BLINDADA):
-      // Vincula ao Tracker apenas se for compra ÚNICA ou a 1ª PARCELA de uma série.
-      const itemOriginal = state.transacoes.find(
-        (t) => t.id === state.editingTransactionId,
-      );
-      const ehUnica =
-        !itemOriginal.frequencia ||
-        itemOriginal.frequencia === CONSTS.FREQUENCIA.UNICA;
-      const ehPrimeiraParcela =
-        itemOriginal.frequencia === CONSTS.FREQUENCIA.PARCELADA &&
-        itemOriginal.parcelaAtual === 1;
-
-      if (
-        dadosParaAtualizar.categoria ===
-          CONSTS.CATEGORIA_DESPESA.CARTAO_CREDITO &&
-        (ehUnica || ehPrimeiraParcela)
-      ) {
-        const ciclosAtivos = state.ciclosTracker
-          .filter((c) => c.status === "ativo")
-          .sort((a, b) => new Date(a.dataInicio) - new Date(b.dataInicio));
-
-        const cicloAlvo =
-          ciclosAtivos.length > 1 ? ciclosAtivos[1] : ciclosAtivos[0];
-
-        if (cicloAlvo) {
-          const trackerRef = db
-            .collection("users")
-            .doc(state.currentUser.uid)
-            .collection("votos_tracker");
-          await trackerRef.doc(state.editingTransactionId).set({
-            transacaoId: state.editingTransactionId,
-            cicloId: cicloAlvo.id,
-          });
-        }
-      }
-
       const indexLocal = state.transacoes.findIndex(
         (t) => t.id === state.editingTransactionId,
       );
@@ -998,11 +962,6 @@ export async function adicionarNovasTransacoes(dados) {
     .collection("users")
     .doc(state.currentUser.uid)
     .collection("transacoes");
-  const trackerRef = db
-    .collection("users")
-    .doc(state.currentUser.uid)
-    .collection("votos_tracker");
-
   const agora = Date.now();
   transacoesParaAdicionar.forEach((t, index) => {
     const d = { ...t };
@@ -1010,23 +969,6 @@ export async function adicionarNovasTransacoes(dados) {
     d.criadoEm = agora + index;
     const newTransRef = ref.doc();
     batch.set(newTransRef, d);
-
-    if (
-      index === 0 &&
-      d.categoria === CONSTS.CATEGORIA_DESPESA.CARTAO_CREDITO
-    ) {
-      const ciclosAtivos = state.ciclosTracker
-        .filter((c) => c.status === "ativo")
-        .sort((a, b) => new Date(a.dataInicio) - new Date(b.dataInicio));
-      const cicloAlvo =
-        ciclosAtivos.length > 1 ? ciclosAtivos[1] : ciclosAtivos[0];
-      if (cicloAlvo) {
-        batch.set(trackerRef.doc(newTransRef.id), {
-          transacaoId: newTransRef.id,
-          cicloId: cicloAlvo.id,
-        });
-      }
-    }
   });
 
   try {

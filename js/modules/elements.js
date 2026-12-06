@@ -324,14 +324,7 @@ export const elements = {
   cicloEditIdInput: document.getElementById("cicloEditId"),
   dataInicioCicloInput: document.getElementById("dataInicioCiclo"),
   dataFimCicloInput: document.getElementById("dataFimCiclo"),
-  metaCicloInput: document.getElementById("metaCiclo"),
   btnSalvarConfigCiclo: document.getElementById("btnSalvarConfigCiclo"),
-
-  // Modal de Valor Inicial
-  modalValorInicialCiclo: document.getElementById("modalValorInicialCiclo"),
-  cicloValorInicialIdInput: document.getElementById("cicloValorInicialId"),
-  valorInicialCicloInput: document.getElementById("valorInicialCicloInput"),
-  btnSalvarValorInicial: document.getElementById("btnSalvarValorInicial"),
   // PATRIMÔNIO
   btnMenuPatrimonio: document.getElementById("btnMenuPatrimonio"),
 
