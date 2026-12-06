@@ -8,18 +8,7 @@ As "Notas técnicas" registram apenas o que já foi conferido no código e as d�
 
 ---
 
-*Os itens 1 (botão "x" da busca), 2 (total dos cartões), 3 (crescimento patrimonial em Relatórios) e 6 (olho de ocultar valores em todos os menus) foram concluídos em 01/12/2026 e constam de `docs/CONTEXTUALIZACAO.md`. A numeração dos demais foi mantida.*
-
-## 4. Meta dos Ciclos dos cartões vinculada aos orçamentos de cartão
-
-**Pedido:** hoje, ao prever um gasto maior num mês, o usuário precisa alterar a meta do ciclo em "Ciclos dos cartões" **e** os orçamentos, à mão. A ideia é que a meta do ciclo seja sempre igual à soma dos orçamentos de cartão ("Outros Gastos" + orçamentos criados pelo usuário, ou seja, todos menos "Gastos Ordinários"). Ao alterar um orçamento, a meta seria atualizada sozinha, e com ela a meta diária e semanal, a previsão de gastos, o total gasto etc. **Será detalhado com o usuário antes da implementação.**
-
-**Notas técnicas e dúvidas a discutir:**
-- **Previsto ou saldo?** O pedido fala em "copiar os saldos de cada orçamento"; provavelmente o valor desejado é o **previsto** (`orc.valor`), já que o saldo diminui a cada compra. Confirmar.
-- **Qual mês?** Um ciclo tem datas de início e fim próprias (ex.: 21/11 a 20/12) e pode haver até 2 ciclos ativos (Principal e Transição). É preciso definir de qual mês de referência vêm os orçamentos de cada ciclo.
-- **Meta manual:** decidir se a meta passa a ser só calculada (sem campo manual) ou se o usuário pode escolher entre meta manual e meta vinculada.
-- **Gravação ou cálculo na hora:** hoje a meta fica gravada no ciclo (`metaTotal`, coleção `ciclos_tracker`) e é usada em `weekly-tracker.js` para a meta diária, semanal, previsão e cores da barra. Avaliar se a meta vinculada deve ser calculada na exibição (sempre atual, sem gravação) ou gravada a cada mudança de orçamento.
-- Os orçamentos de cartão já são identificados pelo critério `!orc.isFixedOrdinary`, o mesmo do "Saldo nos cartões" dos Relatórios.
+*Os itens 1 (botão "x" da busca), 2 (total dos cartões), 3 (crescimento patrimonial em Relatórios) e 6 (olho de ocultar valores em todos os menus) foram concluídos em 01/12/2026, e o item 4 (meta dos Ciclos dos cartões vinculada aos orçamentos de cartão) em 06/12/2026; todos constam de `docs/CONTEXTUALIZACAO.md`. A numeração dos demais foi mantida.*
 
 ## 5. Reformulação da "Posição patrimonial mensal" do PDF
 
