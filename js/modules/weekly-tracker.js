@@ -145,10 +145,14 @@ export async function renderizarTracker() {
   // Ciclos abertos agora: desenha de novo, já com a memória atualizada
   if (gravouCiclos) return renderizarTracker();
 
-  // 2. Garante na memória as transações e os orçamentos dos meses dos ciclos
+  // 2. Garante na memória as transações e os orçamentos dos meses dos ciclos e do mês anterior
+  // a cada um (usado para saber se uma parcela ou recorrência é o primeiro lançamento da série)
   if (carregarMes) {
     for (const ciclo of ciclosOrdenadosSync) {
-      await carregarMes(mesAnoDoCiclo(ciclo));
+      const mesCiclo = mesAnoDoCiclo(ciclo);
+      const [a, m] = mesCiclo.split("-").map(Number);
+      await carregarMes(getMesAnoChave(new Date(a, m - 2, 1)));
+      await carregarMes(mesCiclo);
     }
     if (state.modoVisualizacao !== "weekly-tracker") return;
   }
@@ -266,14 +270,23 @@ function construirHTMLCiclo(ciclo, index, totalCiclos) {
   // Compras novas do ciclo: as de cartão do mês do ciclo lançadas a partir das 0h do dia de início.
   // As lançadas antes (parcelas de compras antigas, recorrentes etc., e as sem registro do lançamento)
   // já estão descontadas do saldo dos orçamentos na abertura, que é a meta.
+  // Numa série (parcelada ou recorrente), só o primeiro lançamento é compra nova: se a mesma série
+  // tem parcela ou ocorrência num mês anterior, a do ciclo é compromisso (ex.: a 2/4 de uma compra
+  // lançada durante o ciclo no mês anterior, num cartão cuja fatura ainda não tinha fechado).
   const inicioDoCicloMs = dataInic.getTime();
+  const ehPrimeiroDaSerie = (t) =>
+    !t.serieId ||
+    !state.transacoes.some(
+      (o) => o.serieId === t.serieId && o.mesAnoReferencia < t.mesAnoReferencia,
+    );
   const transacoesDoCiclo = state.transacoes
     .filter(
       (t) =>
         t.mesAnoReferencia === mesAnoCiclo &&
         t.tipo === CONSTS.TIPO_TRANSACAO.DESPESA &&
         t.categoria === CONSTS.CATEGORIA_DESPESA.CARTAO_CREDITO &&
-        getVal(t) >= inicioDoCicloMs,
+        getVal(t) >= inicioDoCicloMs &&
+        ehPrimeiroDaSerie(t),
     )
     .sort((a, b) => {
       const valA = getVal(a),
