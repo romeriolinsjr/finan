@@ -141,6 +141,10 @@ export function obterDadosFinanceirosAgrupados(date) {
   let totalGastoRealOrdinario = 0;
   let totalPrevistoOrcamentos = 0;
   let totalGastoRealOrcamentos = 0; // Para o rodapé do relatório
+  // Orçamentos de cartão (todos menos "Gastos Ordinários"): base do "Saldo nos cartões" dos Relatórios
+  // e da meta e do gasto do Ciclo dos cartões (fonte única, para os dois serem sempre iguais)
+  let totalPrevistoCartoes = 0;
+  let totalGastoCartoes = 0;
   let somaDespesasProjetadas = 0;
   const gastoPorOrcamento = {}; // Gasto de cada orçamento do mês (id → valor), consumido pela Home, Relatórios, PDF e 🎯
 
@@ -163,6 +167,10 @@ export function obterDadosFinanceirosAgrupados(date) {
     gastoPorOrcamento[orc.id] = gastoDesteOrc;
 
     totalGastoRealOrcamentos += gastoDesteOrc;
+    if (!orc.isFixedOrdinary) {
+      totalPrevistoCartoes += orc.valor;
+      totalGastoCartoes += gastoDesteOrc;
+    }
     somaDespesasProjetadas += isOrcamentoFechado(orc.id, mesAno)
       ? gastoDesteOrc
       : Math.max(orc.valor, gastoDesteOrc);
@@ -218,6 +226,11 @@ export function obterDadosFinanceirosAgrupados(date) {
     totalGastoRealOrdinario: arredondarCentavos(totalGastoRealOrdinario),
     totalPrevistoOrcamentos: arredondarCentavos(totalPrevistoOrcamentos),
     totalGastoRealOrcamentos: arredondarCentavos(totalGastoRealOrcamentos),
+    totalPrevistoCartoes: arredondarCentavos(totalPrevistoCartoes),
+    totalGastoCartoes: arredondarCentavos(totalGastoCartoes),
+    saldoNosCartoes: arredondarCentavos(
+      totalPrevistoCartoes - totalGastoCartoes,
+    ),
     somaDespesasProjetadas: arredondarCentavos(somaDespesasProjetadas),
     totalAjustesDoMes: arredondarCentavos(totalAjustesDoMes),
     despesasTotaisLiquidas: arredondarCentavos(despesasTotaisLiquidas),
@@ -461,18 +474,9 @@ export function popularModalRelatorio(date) {
   });
 
   // Três cores nos saldos dos orçamentos: corDoSaldo (utils.js), a mesma regra do Saldo do mês
-  let totalPrevistoCartoes = 0;
-  let totalGastoCartoes = 0;
-
   orcamentosOrdenadosRelatorio.forEach((orc) => {
     // Gasto lido do motor oficial (obterDadosFinanceirosAgrupados)
     const gastoNoOrc = dados.gastoPorOrcamento[orc.id] || 0;
-
-    // Acumulador exclusivo para orçamentos de cartão de crédito
-    if (!orc.isFixedOrdinary) {
-      totalPrevistoCartoes += orc.valor;
-      totalGastoCartoes += gastoNoOrc;
-    }
 
     // Destaque visual: fundo azul claro para Ordinários e laranja suave para Outros Gastos (preservando a borda padrão)
     let estiloItem = "";
@@ -490,9 +494,8 @@ export function popularModalRelatorio(date) {
     orcamentosHTML += `<div class="relatorio-orcamento-item clicavel ${classeExtra}" ${estiloItem} data-orcamento-id="${orc.id}"><span>${orc.nome}</span><div class="orcamento-valores"><small>Previsto: ${valorPrivado(orc.valor)}</small><small>Gasto: ${valorPrivado(gastoNoOrc)}</small><strong style="color:${corDoSaldo(saldoLinha)}">Saldo: ${valorPrivado(saldoLinha)}</strong></div></div>`;
   });
 
-  const saldoNosCartoes = arredondarCentavos(
-    totalPrevistoCartoes - totalGastoCartoes,
-  );
+  // "Saldo nos cartões" vem do motor: o mesmo valor do "Saldo do ciclo" nos Ciclos dos cartões
+  const saldoNosCartoes = dados.saldoNosCartoes;
   const saldoTotalOrcamentos = arredondarCentavos(
     dados.totalPrevistoOrcamentos - dados.totalGastoRealOrcamentos,
   );

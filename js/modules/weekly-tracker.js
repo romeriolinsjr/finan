@@ -1,10 +1,116 @@
 import { state } from "./state.js";
 import { elements } from "./elements.js";
 import { db } from "./firebase-config.js";
+import { CONSTS } from "./constants.js";
 import {
   valorPrivado,
   registrarUltimaAlteracao,
+  getMesAnoChave,
+  corDoSaldo,
 } from "./utils.js";
+import { obterDadosFinanceirosAgrupados } from "./reports.js";
+
+// --- REGRAS DOS CICLOS AUTOMÁTICOS ---
+// Cada ciclo corresponde ao mês de referência SEGUINTE ao da data de início
+// (ex.: o ciclo de 15/11 a 14/12 corresponde a dezembro). A meta e o gasto do ciclo
+// vêm dos orçamentos de cartão desse mês, pelo motor (obterDadosFinanceirosAgrupados),
+// e o "Saldo do ciclo" é sempre igual ao "Saldo nos cartões" dos Relatórios do mesmo mês.
+
+// Carregador dos meses ainda não lidos do Firestore (garantirDadosDoMes, do main.js)
+let carregarMes = null;
+export function definirCarregadorDeMes(fn) {
+  carregarMes = fn;
+}
+
+// Trava contra aberturas duplicadas: a gravação dos ciclos dispara a escuta, que redesenha a tela
+let sincronizandoCiclos = false;
+
+// "YYYY-MM-DD" com a data local do dispositivo
+function dataLocalStr(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function parseDataLocal(str) {
+  const [a, m, d] = str.split("-").map(Number);
+  return new Date(a, m - 1, d);
+}
+
+// Mês de referência do ciclo: o mês seguinte ao da data de início ("YYYY-MM")
+export function mesAnoDoCiclo(ciclo) {
+  const inicio = parseDataLocal(ciclo.dataInicio);
+  return getMesAnoChave(new Date(inicio.getFullYear(), inicio.getMonth() + 1, 1));
+}
+
+// Próximo ciclo: começa no dia seguinte ao fim do anterior e dura tantos dias quanto o mês em que começa
+// (ex.: 15/11 → 14/12; 15/12 → 14/01; 15/02 → 14/03)
+function proximoCiclo(dataFimAnterior) {
+  const fimAnt = parseDataLocal(dataFimAnterior);
+  const inicio = new Date(fimAnt.getFullYear(), fimAnt.getMonth(), fimAnt.getDate() + 1);
+  const diasDoMes = new Date(inicio.getFullYear(), inicio.getMonth() + 1, 0).getDate();
+  const fim = new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate() + diasDoMes - 1);
+  return { dataInicio: dataLocalStr(inicio), dataFim: dataLocalStr(fim) };
+}
+
+/**
+ * Abre os ciclos automaticamente: se hoje já passou do fim do ciclo corrente, cria os ciclos seguintes
+ * até o que contém o dia de hoje. Ficam só dois: o corrente e o de transição (o anterior a ele);
+ * os demais são apagados. Devolve true se gravou algo (a escuta dos ciclos redesenha a tela).
+ */
+async function sincronizarCiclosAutomaticos(ciclosOrdenados) {
+  if (!state.currentUser || ciclosOrdenados.length === 0) return false;
+  const hojeStr = dataLocalStr(new Date());
+  const corrente = ciclosOrdenados[ciclosOrdenados.length - 1];
+
+  const novos = [];
+  let fimAtual = corrente.dataFim;
+  while (fimAtual < hojeStr) {
+    const prox = proximoCiclo(fimAtual);
+    novos.push(prox);
+    fimAtual = prox.dataFim;
+  }
+
+  // Nada a abrir e no máximo dois ciclos: não grava nada
+  if (novos.length === 0 && ciclosOrdenados.length <= 2) return false;
+
+  const ref = db
+    .collection("users")
+    .doc(state.currentUser.uid)
+    .collection("ciclos_tracker");
+  const batch = db.batch();
+
+  // Ciclos que ficam: os dois últimos da sequência (existentes + novos)
+  const sequencia = [...ciclosOrdenados, ...novos];
+  const ficam = sequencia.slice(-2);
+  const idsApagados = [];
+  const criados = [];
+  ciclosOrdenados.forEach((c) => {
+    if (!ficam.includes(c)) {
+      batch.delete(ref.doc(c.id));
+      idsApagados.push(c.id);
+    }
+  });
+  novos.forEach((c) => {
+    if (ficam.includes(c)) {
+      const novoRef = ref.doc();
+      batch.set(novoRef, {
+        dataInicio: c.dataInicio,
+        dataFim: c.dataFim,
+        status: "ativo",
+        criadoEm: firebase.firestore.FieldValue.serverTimestamp(),
+      });
+      criados.push({ id: novoRef.id, ...c, status: "ativo" });
+    }
+  });
+  await batch.commit();
+
+  // Atualiza a memória na hora, sem depender da escuta: evita abrir o mesmo ciclo duas vezes
+  state.ciclosTracker = [
+    ...state.ciclosTracker.filter((c) => !idsApagados.includes(c.id)),
+    ...criados.filter((n) => !state.ciclosTracker.some((c) => c.id === n.id)),
+  ];
+  await registrarUltimaAlteracao();
+  return true;
+}
 
 /**
  * Renderiza o painel dos Ciclos dos cartões no contexto da Home.
@@ -19,29 +125,32 @@ export async function renderizarTracker() {
 
   if (!targetCiclos) return;
 
-  // 1. Sincronização de Transações (Lazy Loading para transações do Tracker)
-  const transacoesIdsNecessarias = state.votosTracker.map((v) => v.transacaoId);
-  const idsFaltantes = transacoesIdsNecessarias.filter(
-    (id) => !state.transacoes.some((t) => t.id === id),
-  );
+  // 1. Abertura automática dos ciclos (se gravar, a escuta dos ciclos redesenha a tela)
+  const ciclosOrdenadosSync = state.ciclosTracker
+    .filter((c) => c.status === "ativo")
+    .sort((a, b) => (a.dataInicio < b.dataInicio ? -1 : a.dataInicio > b.dataInicio ? 1 : 0));
+  if (sincronizandoCiclos) return;
+  sincronizandoCiclos = true;
+  let gravouCiclos = false;
+  try {
+    gravouCiclos = await sincronizarCiclosAutomaticos(ciclosOrdenadosSync);
+  } catch (e) {
+    console.error("Erro ao abrir o ciclo automaticamente:", e);
+  } finally {
+    sincronizandoCiclos = false;
+  }
+  // Ciclos abertos agora: desenha de novo, já com a memória atualizada
+  if (gravouCiclos) return renderizarTracker();
 
-  if (idsFaltantes.length > 0 && state.currentUser) {
-    const userRef = db
-      .collection("users")
-      .doc(state.currentUser.uid)
-      .collection("transacoes");
-    const snapshots = await Promise.all(
-      idsFaltantes.map((id) => userRef.doc(id).get()),
-    );
-    snapshots.forEach((snap) => {
-      if (snap.exists) {
-        const data = snap.data();
-        state.transacoes.push({ ...data, id: snap.id });
-      }
-    });
+  // 2. Garante na memória as transações e os orçamentos dos meses dos ciclos
+  if (carregarMes) {
+    for (const ciclo of ciclosOrdenadosSync) {
+      await carregarMes(mesAnoDoCiclo(ciclo));
+    }
+    if (state.modoVisualizacao !== "weekly-tracker") return;
   }
 
-  // 2. Limpeza Total dos Containers
+  // 3. Limpeza Total dos Containers
   targetCiclos.innerHTML = "";
   if (targetTabs) {
     targetTabs.innerHTML = "";
@@ -56,8 +165,8 @@ export async function renderizarTracker() {
     state.trackerActiveTabIndex = null;
     targetCiclos.innerHTML = `
       <div style="text-align:center; padding:40px; color:#7f8c8d;">
-        <p>Nenhum ciclo de acompanhamento ativo.</p>
-        <button class="btn-tracker-main" onclick="window.trackerMod.abrirNovoCiclo()" style="margin-top:15px; border:none;">Abrir Novo Ciclo</button>
+        <p>Nenhum ciclo cadastrado. Informe as datas do ciclo do seu cartão principal; os próximos serão abertos automaticamente.</p>
+        <button class="btn-tracker-main" onclick="window.trackerMod.abrirNovoCiclo()" style="margin-top:15px; border:none;">Definir datas do ciclo</button>
       </div>`;
     return;
   }
@@ -115,7 +224,20 @@ function construirHTMLCiclo(ciclo, index, totalCiclos) {
 
   const diffTime = Math.abs(dataFim - dataInic);
   const totalDias = Math.round(diffTime / (1000 * 60 * 60 * 24)) + 1;
-  const metaDiaria = ciclo.metaTotal / totalDias;
+
+  // Meta, gasto e saldo: orçamentos de cartão do mês do ciclo, pelo motor (os mesmos do "Saldo nos cartões")
+  const mesAnoCiclo = mesAnoDoCiclo(ciclo);
+  const [anoCiclo, mesCiclo] = mesAnoCiclo.split("-").map(Number);
+  const dataMesCiclo = new Date(anoCiclo, mesCiclo - 1, 1);
+  const dadosMes = obterDadosFinanceirosAgrupados(dataMesCiclo);
+  const metaTotal = dadosMes.totalPrevistoCartoes;
+  const saldoDoCiclo = dadosMes.saldoNosCartoes;
+  const nomeMesCiclo = dataMesCiclo.toLocaleString("pt-BR", {
+    month: "long",
+    year: "numeric",
+  });
+
+  const metaDiaria = metaTotal / totalDias;
 
   let diasDecorridos = 0;
   let statusDiaTexto = "";
@@ -135,11 +257,13 @@ function construirHTMLCiclo(ciclo, index, totalCiclos) {
   }
 
   // --- 2. PROCESSAMENTO DE TRANSAÇÕES ---
+  // Todas as compras de cartão do mês do ciclo (únicas, parcelas e recorrentes)
   const transacoesDoCiclo = state.transacoes
-    .filter((t) =>
-      state.votosTracker.some(
-        (v) => v.transacaoId === t.id && v.cicloId === ciclo.id,
-      ),
+    .filter(
+      (t) =>
+        t.mesAnoReferencia === mesAnoCiclo &&
+        t.tipo === CONSTS.TIPO_TRANSACAO.DESPESA &&
+        t.categoria === CONSTS.CATEGORIA_DESPESA.CARTAO_CREDITO,
     )
     .sort((a, b) => {
       const getVal = (item) => {
@@ -156,25 +280,21 @@ function construirHTMLCiclo(ciclo, index, totalCiclos) {
         : (a.nome || "").localeCompare(b.nome || "");
     });
 
-  const totalGastoNovasCompras = transacoesDoCiclo.reduce(
-    (s, t) => s + (Number(t.valor) || 0),
-    0,
-  );
-  const valorBaseDoCiclo = parseFloat(ciclo.valorInicial) || 0;
-  const totalCicloAteAgora = valorBaseDoCiclo + totalGastoNovasCompras;
+  // Gasto real: o gasto dos orçamentos de cartão do mês (motor)
+  const totalCicloAteAgora = dadosMes.totalGastoCartoes;
   const pctMensal = (
-    (totalCicloAteAgora / (ciclo.metaTotal || 1)) *
+    (totalCicloAteAgora / (metaTotal || 1)) *
     100
   ).toFixed(1);
 
   // --- 3. MOTOR DE RECUPERABILIDADE (Lógica solicitada pelo usuário) ---
   const previstoAteHoje = metaDiaria * diasDecorridos;
   const excessoTotal = totalCicloAteAgora - previstoAteHoje;
-  const faltaParaMeta = Math.max(0, ciclo.metaTotal - totalCicloAteAgora);
+  const faltaParaMeta = Math.max(0, metaTotal - totalCicloAteAgora);
 
   let corSaudeCiclo = "status-normal"; // Verde
 
-  if (totalCicloAteAgora > ciclo.metaTotal) {
+  if (totalCicloAteAgora > metaTotal) {
     corSaudeCiclo = "status-danger"; // Estouro absoluto do mês
   } else if (excessoTotal > 0) {
     // Regra: Se o excesso for maior que 25% do que ainda falta gastar, fica Vermelho.
@@ -223,9 +343,10 @@ function construirHTMLCiclo(ciclo, index, totalCiclos) {
   const infoImpactoHTML = `
     <div class="tracker-impact-box" style="background: #fdfefe; border: 1px solid #e0e0e0; border-left: 5px solid #3498db; padding: 12px; margin-bottom: 20px; border-radius: 6px; font-size: 0.95em; line-height: 1.5;">
       • ${statusDiaTexto}<br>
-      • A previsão de gastos até hoje é de <strong>${valorPrivado(previstoAteHoje)}</strong> (${((previstoAteHoje / (ciclo.metaTotal || 1)) * 100).toFixed(1)}%).<br>
+      • A previsão de gastos até hoje é de <strong>${valorPrivado(previstoAteHoje)}</strong> (${((previstoAteHoje / (metaTotal || 1)) * 100).toFixed(1)}%).<br>
       • Seu gasto real até hoje é de <strong>${valorPrivado(totalCicloAteAgora)}</strong> (${pctMensal}%).<br>
-      • Você está ${statusM}.
+      • Você está ${statusM}.<br>
+      • Saldo do ciclo: <strong style="color:${corDoSaldo(saldoDoCiclo)}">${valorPrivado(saldoDoCiclo)}</strong>.
     </div>
   `;
 
@@ -236,10 +357,11 @@ function construirHTMLCiclo(ciclo, index, totalCiclos) {
         <h3 style="color: ${index === 0 && totalCiclos > 1 ? "#7f8c8d" : "#2c3e50"}">
           ${index === 0 && totalCiclos > 1 ? "Ciclo de Transição (Anterior)" : "Ciclo Corrente (Principal)"}
         </h3>
-        <small>${dataInic.toLocaleDateString("pt-BR")} até ${dataFim.toLocaleDateString("pt-BR")} (${totalDias} dias)</small>
+        <small>${dataInic.toLocaleDateString("pt-BR")} até ${dataFim.toLocaleDateString("pt-BR")} (${totalDias} dias)</small><br>
+        <small>Orçamentos de ${nomeMesCiclo}</small>
       </div>
       <div class="tracker-header-meta">
-        <span class="meta-label">Meta: ${valorPrivado(ciclo.metaTotal)}</span><br>
+        <span class="meta-label">Meta: ${valorPrivado(metaTotal)}</span><br>
         <small>${valorPrivado(metaDiaria)}/dia | ${valorPrivado(metaDiaria * 7)}/sem</small>
       </div>
     </div>
@@ -291,10 +413,6 @@ function construirHTMLCiclo(ciclo, index, totalCiclos) {
       <div style="margin-bottom: 15px; border-bottom: 1px solid #f1f2f6; padding-bottom: 8px;">
         <strong style="color: #2c3e50; font-size: 1.1em;">Resumo do Ciclo</strong>
       </div>
-      <div class="tracker-item-row" style="background:#f1f2f6; border-left:4px solid #34495e; margin-bottom: 15px;">
-        <span>VALOR INICIAL (Parcelas Antigas/Fixos)</span>
-        <strong>${valorPrivado(valorBaseDoCiclo)}</strong>
-      </div>
       <div id="lista-itens-ciclo-${ciclo.id}">
         ${transacoesDoCiclo
           .map(
@@ -303,8 +421,6 @@ function construirHTMLCiclo(ciclo, index, totalCiclos) {
             <span>${t.nome}</span>
             <div class="tracker-item-actions">
               <strong>${valorPrivado(t.valor)}</strong>
-              ${totalCiclos > 1 ? `<button class="btn-transfer" data-trans-id="${t.id}" data-current-ciclo="${ciclo.id}" title="Mover para outro ciclo">⇄</button>` : ""}
-              <button class="btn-remove-item-tracker" data-trans-id="${t.id}" title="Remover apenas deste acompanhamento">✖</button>
             </div>
           </div>`,
           )
@@ -312,13 +428,16 @@ function construirHTMLCiclo(ciclo, index, totalCiclos) {
       </div>
     </div>
     <div class="tracker-card-footer">
-       <button class="btn-tracker-main btn-tracker-alt" onclick="window.trackerMod.abrirNovoCiclo()">Abrir Novo Ciclo</button>
-       <button class="btn-warning btn-tracker-alt" onclick="window.trackerMod.abrirConfig('${ciclo.id}')">Editar Datas/Meta</button>
-       <button class="btn-primary btn-tracker-alt" onclick="window.trackerMod.abrirValorInicial('${ciclo.id}', ${ciclo.valorInicial || 0})">Ajustar Valor Inicial</button>
-       <button class="btn-danger btn-tracker-alt" onclick="window.trackerMod.encerrarCiclo('${ciclo.id}')">Encerrar Ciclo</button>
+       <button class="btn-warning btn-tracker-alt" onclick="window.trackerMod.abrirConfig('${ciclo.id}')">Editar datas</button>
     </div>
   `;
   return container;
+}
+
+// Dia anterior e dia seguinte a uma data "YYYY-MM-DD"
+function deslocarDias(str, dias) {
+  const d = parseDataLocal(str);
+  return dataLocalStr(new Date(d.getFullYear(), d.getMonth(), d.getDate() + dias));
 }
 
 export async function salvarConfigCiclo(dados) {
@@ -327,25 +446,76 @@ export async function salvarConfigCiclo(dados) {
     .collection("users")
     .doc(state.currentUser.uid)
     .collection("ciclos_tracker");
+  const hojeStr = dataLocalStr(new Date());
+  const ativos = state.ciclosTracker
+    .filter((c) => c.status === "ativo")
+    .sort((a, b) => (a.dataInicio < b.dataInicio ? -1 : a.dataInicio > b.dataInicio ? 1 : 0));
   try {
     if (dados.id) {
-      await ref.doc(dados.id).update({
+      // Os ciclos são encadeados (um começa no dia seguinte ao fim do outro):
+      // mudar a divisa entre o de transição e o corrente ajusta os dois juntos
+      const corrente = ativos[ativos.length - 1];
+      const transicao = ativos.length > 1 ? ativos[ativos.length - 2] : null;
+      const ehCorrente = corrente && corrente.id === dados.id;
+      const ehTransicao = transicao && transicao.id === dados.id;
+      const batch = db.batch();
+      batch.update(ref.doc(dados.id), {
         dataInicio: dados.dataInicio,
         dataFim: dados.dataFim,
-        metaTotal: dados.metaTotal,
         status: "ativo",
       });
+
+      if (ehCorrente && transicao && dados.dataInicio !== corrente.dataInicio) {
+        // Início do corrente mudou: o transição passa a terminar na véspera
+        const novoFimTransicao = deslocarDias(dados.dataInicio, -1);
+        if (novoFimTransicao < transicao.dataInicio) {
+          alert(
+            "O início do ciclo corrente precisa ser depois do início do ciclo de transição.",
+          );
+          return false;
+        }
+        batch.update(ref.doc(transicao.id), { dataFim: novoFimTransicao });
+      }
+      if (ehTransicao && corrente && dados.dataFim !== transicao.dataFim) {
+        // Fim do transição mudou: o corrente passa a começar no dia seguinte
+        const novoInicioCorrente = deslocarDias(dados.dataFim, 1);
+        if (novoInicioCorrente > corrente.dataFim) {
+          alert(
+            "O fim do ciclo de transição precisa ser antes do fim do ciclo corrente.",
+          );
+          return false;
+        }
+        batch.update(ref.doc(corrente.id), { dataInicio: novoInicioCorrente });
+      }
+
+      // Fim do corrente já passado: a abertura automática roda ao salvar e não é fácil de desfazer
+      if (
+        ehCorrente &&
+        dados.dataFim < hojeStr &&
+        !confirm(
+          "A data de fim já passou. O próximo ciclo será aberto automaticamente e o ciclo de transição atual será apagado. Continuar?",
+        )
+      ) {
+        return false;
+      }
+      await batch.commit();
     } else {
-      const ativos = state.ciclosTracker.filter((c) => c.status === "ativo");
-      if (ativos.length >= 2) {
-        alert("Você já possui 2 ciclos ativos. Encerre um antes.");
+      // Primeiro ciclo (quando não há nenhum); os seguintes são abertos automaticamente
+      if (ativos.length > 0) {
+        alert("Já existe um ciclo. Os próximos são abertos automaticamente.");
+        return false;
+      }
+      if (
+        dados.dataFim < hojeStr &&
+        !confirm(
+          "A data de fim já passou. Os ciclos seguintes, até o de hoje, serão abertos automaticamente. Continuar?",
+        )
+      ) {
         return false;
       }
       await ref.add({
         dataInicio: dados.dataInicio,
         dataFim: dados.dataFim,
-        metaTotal: dados.metaTotal,
-        valorInicial: 0,
         status: "ativo",
         criadoEm: firebase.firestore.FieldValue.serverTimestamp(),
       });
@@ -355,76 +525,5 @@ export async function salvarConfigCiclo(dados) {
   } catch (e) {
     console.error(e);
     return false;
-  }
-}
-
-export async function transferirItem(transacaoId, cicloAtualId) {
-  if (!state.currentUser) return;
-  const outros = state.ciclosTracker.filter(
-    (c) => c.id !== cicloAtualId && c.status === "ativo",
-  );
-  if (outros.length === 0) return;
-  const ref = db
-    .collection("users")
-    .doc(state.currentUser.uid)
-    .collection("votos_tracker");
-  try {
-    await ref.doc(transacaoId).set({ transacaoId, cicloId: outros[0].id });
-    await registrarUltimaAlteracao();
-  } catch (e) {
-    console.error(e);
-  }
-}
-
-export async function salvarValorInicial(cicloId, valor) {
-  if (!state.currentUser) return;
-  const ref = db
-    .collection("users")
-    .doc(state.currentUser.uid)
-    .collection("ciclos_tracker");
-  try {
-    await ref.doc(cicloId).update({ valorInicial: valor });
-    await registrarUltimaAlteracao();
-    return true;
-  } catch (e) {
-    return false;
-  }
-}
-
-export async function encerrarCiclo(cicloId) {
-  if (
-    !confirm(
-      "Tem certeza que deseja encerrar e APAGAR este ciclo? Esta ação removerá o acompanhamento das compras vinculadas.",
-    )
-  )
-    return;
-  const userRef = db.collection("users").doc(state.currentUser.uid);
-  const batch = db.batch();
-  try {
-    batch.delete(userRef.collection("ciclos_tracker").doc(cicloId));
-    const votosSnap = await userRef
-      .collection("votos_tracker")
-      .where("cicloId", "==", cicloId)
-      .get();
-    votosSnap.forEach((doc) => batch.delete(doc.ref));
-    await batch.commit();
-    await registrarUltimaAlteracao();
-  } catch (e) {
-    console.error(e);
-  }
-}
-
-export async function removerItemDoTracker(transacaoId) {
-  if (!state.currentUser) return;
-  if (!confirm("Remover esta compra dos ciclos dos cartões?")) return;
-  const ref = db
-    .collection("users")
-    .doc(state.currentUser.uid)
-    .collection("votos_tracker");
-  try {
-    await ref.doc(transacaoId).delete();
-    await registrarUltimaAlteracao();
-  } catch (e) {
-    console.error(e);
   }
 }

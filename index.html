@@ -2001,16 +2001,11 @@
             <label for="dataFimCiclo">Data de Fim (Fechamento):</label>
             <input type="date" id="dataFimCiclo" required />
           </div>
-          <div>
-            <label for="metaCiclo">Meta de Gastos para o Ciclo (R$):</label>
-            <input
-              type="number"
-              id="metaCiclo"
-              step="0.01"
-              placeholder="Ex: 3100.00"
-              required
-            />
-          </div>
+          <p style="font-size: 0.85em; color: #7f8c8d; margin-top: 10px">
+            Use as datas do ciclo do seu cartão principal. O ciclo corresponde
+            aos orçamentos do mês seguinte ao do início, e a meta é a soma dos
+            previstos dos orçamentos de cartão desse mês.
+          </p>
         </div>
         <div class="modal-footer">
           <button
@@ -2021,46 +2016,6 @@
           </button>
           <button id="btnSalvarConfigCiclo" class="btn-primary">
             Salvar Ciclo
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Modal para Ajustar Valor Inicial / Parcelas Fixas -->
-    <div id="modalValorInicialCiclo" class="modal">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h2>Valor Inicial do Ciclo</h2>
-          <span class="close-button" data-modal-id="modalValorInicialCiclo"
-            >×</span
-          >
-        </div>
-        <div class="modal-body">
-          <p style="font-size: 0.9em; color: #7f8c8d; margin-bottom: 15px">
-            Informe o valor referente a parcelas de meses anteriores e gastos
-            fixos já conhecidos para este ciclo.
-          </p>
-          <input type="hidden" id="cicloValorInicialId" />
-          <div>
-            <label for="valorInicialCicloInput">Valor (R$):</label>
-            <input
-              type="number"
-              id="valorInicialCicloInput"
-              step="0.01"
-              placeholder="0,00"
-              required
-            />
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button
-            class="btn-secondary close-button-footer"
-            data-modal-id="modalValorInicialCiclo"
-          >
-            Cancelar
-          </button>
-          <button id="btnSalvarValorInicial" class="btn-primary">
-            Salvar Valor
           </button>
         </div>
       </div>

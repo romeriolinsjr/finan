@@ -538,16 +538,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }),
     );
-
-    state.activeUnsubscribers.push(
-      userRef.collection("votos_tracker").onSnapshot((s) => {
-        state.votosTracker = s.docs.map((d) => ({ ...d.data(), id: d.id }));
-        // REATIVIDADE: Atualiza se estivermos no contexto da Home
-        if (state.modoVisualizacao === "weekly-tracker") {
-          tracker.renderizarTracker();
-        }
-      }),
-    );
   }
 
   // --- GATILHOS DE INTERFACE (VITAIS) ---
@@ -2062,14 +2052,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (elements.btnSalvarConfigCiclo) {
     elements.btnSalvarConfigCiclo.addEventListener("click", async () => {
+      // A meta não é mais digitada: vem dos orçamentos de cartão do mês do ciclo
       const dados = {
         id: elements.cicloEditIdInput.value,
         dataInicio: elements.dataInicioCicloInput.value,
         dataFim: elements.dataFimCicloInput.value,
-        metaTotal: parseFloat(elements.metaCicloInput.value) || 0,
       };
-      if (!dados.dataInicio || !dados.dataFim || dados.metaTotal <= 0) {
-        alert("Por favor, preencha as datas e uma meta válida.");
+      if (!dados.dataInicio || !dados.dataFim) {
+        alert("Por favor, preencha as datas de início e de fim.");
+        return;
+      }
+      if (dados.dataFim < dados.dataInicio) {
+        alert("A data de fim não pode ser anterior à data de início.");
         return;
       }
       if (await tracker.salvarConfigCiclo(dados)) {
@@ -2078,36 +2072,8 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  if (elements.btnSalvarValorInicial) {
-    elements.btnSalvarValorInicial.addEventListener("click", async () => {
-      const id = elements.cicloValorInicialIdInput.value;
-      const valor = parseFloat(elements.valorInicialCicloInput.value) || 0;
-      if (await tracker.salvarValorInicial(id, valor)) {
-        ui.fecharModalEspecifico(elements.modalValorInicialCiclo);
-      }
-    });
-  }
-
-  // --- INTERATIVIDADE DO WEEKLY TRACKER (MODAL E HOME) ---
-  const handlerInteracaoTracker = (e) => {
-    const btnTransfer = e.target.closest(".btn-transfer");
-    const btnRemove = e.target.closest(".btn-remove-item-tracker");
-
-    if (btnTransfer) {
-      const { transId, currentCiclo } = btnTransfer.dataset;
-      tracker.transferirItem(transId, currentCiclo);
-    } else if (btnRemove) {
-      const { transId } = btnRemove.dataset;
-      tracker.removerItemDoTracker(transId);
-    }
-  };
-
-  if (elements.trackerCorpoHome) {
-    elements.trackerCorpoHome.addEventListener(
-      "click",
-      handlerInteracaoTracker,
-    );
-  }
+  // Ciclos dos cartões: carrega os meses dos ciclos que ainda não estiverem na memória
+  tracker.definirCarregadorDeMes(garantirDadosDoMes);
 
   window.trackerMod = {
     abrirConfig: (id) => {
@@ -2116,30 +2082,18 @@ document.addEventListener("DOMContentLoaded", () => {
         elements.cicloEditIdInput.value = ciclo.id;
         elements.dataInicioCicloInput.value = ciclo.dataInicio;
         elements.dataFimCicloInput.value = ciclo.dataFim;
-        elements.metaCicloInput.value = ciclo.metaTotal;
-        elements.modalConfigCicloTitulo.textContent = "Editar Dados do Ciclo";
+        elements.modalConfigCicloTitulo.textContent = "Editar datas do ciclo";
         ui.abrirModalEspecifico(elements.modalConfigCiclo);
       }
     },
-    abrirValorInicial: (id, valorAtual) => {
-      elements.cicloValorInicialIdInput.value = id;
-      elements.valorInicialCicloInput.value = valorAtual;
-      ui.abrirModalEspecifico(elements.modalValorInicialCiclo);
-    },
-    encerrarCiclo: (id) => tracker.encerrarCiclo(id),
+    // Só quando não há nenhum ciclo: os seguintes são abertos automaticamente
     abrirNovoCiclo: () => {
       const ativos = state.ciclosTracker.filter((c) => c.status === "ativo");
-      if (ativos.length >= 2) {
-        alert(
-          "Você já possui 2 ciclos ativos (Principal e Transição). Encerre o mais antigo antes de abrir um novo.",
-        );
-        return;
-      }
+      if (ativos.length > 0) return;
       elements.cicloEditIdInput.value = "";
       elements.dataInicioCicloInput.value = "";
       elements.dataFimCicloInput.value = "";
-      elements.metaCicloInput.value = "";
-      elements.modalConfigCicloTitulo.textContent = "Abrir Novo Ciclo";
+      elements.modalConfigCicloTitulo.textContent = "Definir datas do ciclo";
       ui.abrirModalEspecifico(elements.modalConfigCiclo);
     },
   };
