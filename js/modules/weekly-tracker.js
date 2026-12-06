@@ -427,16 +427,17 @@ function construirHTMLCiclo(ciclo, index, totalCiclos) {
           .join("")}
       </div>
     </div>
-    ${
-      // Só o ciclo corrente pode ter as datas editadas; o de transição é só para consulta
-      index === totalCiclos - 1
-        ? `<div class="tracker-card-footer">
+    <div class="tracker-card-footer">
        <button class="btn-warning btn-tracker-alt" onclick="window.trackerMod.abrirConfig('${ciclo.id}')">Editar datas</button>
-    </div>`
-        : ""
-    }
+    </div>
   `;
   return container;
+}
+
+// Dia anterior e dia seguinte a uma data "YYYY-MM-DD"
+function deslocarDias(str, dias) {
+  const d = parseDataLocal(str);
+  return dataLocalStr(new Date(d.getFullYear(), d.getMonth(), d.getDate() + dias));
 }
 
 export async function salvarConfigCiclo(dados) {
@@ -445,18 +446,71 @@ export async function salvarConfigCiclo(dados) {
     .collection("users")
     .doc(state.currentUser.uid)
     .collection("ciclos_tracker");
+  const hojeStr = dataLocalStr(new Date());
+  const ativos = state.ciclosTracker
+    .filter((c) => c.status === "ativo")
+    .sort((a, b) => (a.dataInicio < b.dataInicio ? -1 : a.dataInicio > b.dataInicio ? 1 : 0));
   try {
     if (dados.id) {
-      await ref.doc(dados.id).update({
+      // Os ciclos são encadeados (um começa no dia seguinte ao fim do outro):
+      // mudar a divisa entre o de transição e o corrente ajusta os dois juntos
+      const corrente = ativos[ativos.length - 1];
+      const transicao = ativos.length > 1 ? ativos[ativos.length - 2] : null;
+      const ehCorrente = corrente && corrente.id === dados.id;
+      const ehTransicao = transicao && transicao.id === dados.id;
+      const batch = db.batch();
+      batch.update(ref.doc(dados.id), {
         dataInicio: dados.dataInicio,
         dataFim: dados.dataFim,
         status: "ativo",
       });
+
+      if (ehCorrente && transicao && dados.dataInicio !== corrente.dataInicio) {
+        // Início do corrente mudou: o transição passa a terminar na véspera
+        const novoFimTransicao = deslocarDias(dados.dataInicio, -1);
+        if (novoFimTransicao < transicao.dataInicio) {
+          alert(
+            "O início do ciclo corrente precisa ser depois do início do ciclo de transição.",
+          );
+          return false;
+        }
+        batch.update(ref.doc(transicao.id), { dataFim: novoFimTransicao });
+      }
+      if (ehTransicao && corrente && dados.dataFim !== transicao.dataFim) {
+        // Fim do transição mudou: o corrente passa a começar no dia seguinte
+        const novoInicioCorrente = deslocarDias(dados.dataFim, 1);
+        if (novoInicioCorrente > corrente.dataFim) {
+          alert(
+            "O fim do ciclo de transição precisa ser antes do fim do ciclo corrente.",
+          );
+          return false;
+        }
+        batch.update(ref.doc(corrente.id), { dataInicio: novoInicioCorrente });
+      }
+
+      // Fim do corrente já passado: a abertura automática roda ao salvar e não é fácil de desfazer
+      if (
+        ehCorrente &&
+        dados.dataFim < hojeStr &&
+        !confirm(
+          "A data de fim já passou. O próximo ciclo será aberto automaticamente e o ciclo de transição atual será apagado. Continuar?",
+        )
+      ) {
+        return false;
+      }
+      await batch.commit();
     } else {
       // Primeiro ciclo (quando não há nenhum); os seguintes são abertos automaticamente
-      const ativos = state.ciclosTracker.filter((c) => c.status === "ativo");
       if (ativos.length > 0) {
         alert("Já existe um ciclo. Os próximos são abertos automaticamente.");
+        return false;
+      }
+      if (
+        dados.dataFim < hojeStr &&
+        !confirm(
+          "A data de fim já passou. Os ciclos seguintes, até o de hoje, serão abertos automaticamente. Continuar?",
+        )
+      ) {
         return false;
       }
       await ref.add({
