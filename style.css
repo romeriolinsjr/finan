@@ -943,28 +943,45 @@ body.modal-aberto {
 }
 
 /* Destaque para Orçamentos Fixos (Gerenciamento) */
+/* Mesmo destaque em Orçamentos, Transações e Relatórios: Gastos Ordinários com fundo azul claro
+   e barra azul; Outros Gastos com fundo laranja claro e barra roxa (a mesma cor dos Resgates,
+   distinta das cores de Receitas, Despesas e orçamentos comuns) */
 #listaOrcamentosHome li.orcamento-item-ordinario {
   background-color: #e1f5fe;
   border-left: 5px solid #3498db;
+  border-radius: 5px;
   margin-bottom: 2px;
 }
 
 #listaOrcamentosHome li.orcamento-item-outros {
   background-color: #fff3e0;
-  border-left: 5px solid #f39c12;
+  border-left: 5px solid #9b59b6;
+  border-radius: 5px;
   margin-bottom: 15px;
   border-bottom: 2px solid #ddd;
 }
 
 /* Destaque para Orçamentos Fixos (Tela Inicial) */
-/* Mantemos a borda original (laranja) da classe .orcamento, mas mudamos o fundo */
 .transaction-item.orcamento.orcamento-item-ordinario {
   background-color: #e1f5fe !important;
+  border-left-color: #3498db;
 }
 
 .transaction-item.orcamento.orcamento-item-outros {
   background-color: #fff3e0 !important;
+  border-left-color: #9b59b6;
   margin-bottom: 15px; /* Mantém a separação visual também na tela inicial */
+}
+
+/* Destaque para Orçamentos Fixos (Análise de Orçamentos dos Relatórios) */
+.relatorio-orcamento-item.orcamento-item-ordinario {
+  background-color: #e1f5fe;
+  border-left-color: #3498db;
+}
+
+.relatorio-orcamento-item.orcamento-item-outros {
+  background-color: #fff3e0;
+  border-left-color: #9b59b6;
 }
 
 .cartao-info,
