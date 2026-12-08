@@ -498,20 +498,18 @@ export function popularModalRelatorio(date) {
     // Gasto lido do motor oficial (obterDadosFinanceirosAgrupados)
     const gastoNoOrc = dados.gastoPorOrcamento[orc.id] || 0;
 
-    // Destaque visual: fundo azul claro para Ordinários e laranja suave para Outros Gastos (preservando a borda padrão)
-    let estiloItem = "";
+    // Destaque visual dos orçamentos fixos (fundo e barra lateral): classes estilizadas no style.css,
+    // as mesmas cores de Orçamentos e Transações
     let classeExtra = "";
 
     if (orc.isFixedOrdinary) {
       classeExtra = "orcamento-item-ordinario";
-      estiloItem = 'style="background-color: #ebf5fb;"';
     } else if (orc.isFixed) {
       classeExtra = "orcamento-item-outros";
-      estiloItem = 'style="background-color: #fff5eb;"';
     }
 
     const saldoLinha = arredondarCentavos(orc.valor - gastoNoOrc);
-    orcamentosHTML += `<div class="relatorio-orcamento-item clicavel ${classeExtra}" ${estiloItem} data-orcamento-id="${orc.id}"><span>${orc.nome}</span><div class="orcamento-valores"><small>Previsto: ${valorPrivado(orc.valor)}</small><small>Gasto: ${valorPrivado(gastoNoOrc)}</small><strong style="color:${corDoSaldo(saldoLinha)}">Saldo: ${valorPrivado(saldoLinha)}</strong></div></div>`;
+    orcamentosHTML += `<div class="relatorio-orcamento-item clicavel ${classeExtra}" data-orcamento-id="${orc.id}"><span>${orc.nome}</span><div class="orcamento-valores"><small>Previsto: ${valorPrivado(orc.valor)}</small><small>Gasto: ${valorPrivado(gastoNoOrc)}</small><strong style="color:${corDoSaldo(saldoLinha)}">Saldo: ${valorPrivado(saldoLinha)}</strong></div></div>`;
   });
 
   // "Saldo nos cartões" vem do motor: o mesmo valor do "Saldo do ciclo" nos Ciclos dos cartões
