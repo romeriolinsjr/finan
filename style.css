@@ -2504,12 +2504,30 @@ body.modal-aberto {
 }
 
 /* --- ESTILIZAÇÃO DOS BOTÕES DE AÇÃO DO PATRIMÔNIO NA HOME --- */
-.patrimonio-home-actions {
-  margin-top: 25px;
-  display: flex;
+/* Patrimônio e Despesas de terceiros: os dois botões com a mesma largura (a do maior texto),
+   lado a lado e centralizados (grade de colunas iguais, com a largura ajustada ao conteúdo) */
+.patrimonio-home-actions,
+.terceiros-home-actions {
+  margin: 25px auto 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 12px;
-  justify-content: center;
-  flex-wrap: wrap;
+  width: fit-content;
+}
+
+/* Despesas de terceiros no celular: os dois botões não cabem lado a lado; ficam um sobre o outro */
+@media (max-width: 768px) {
+  .terceiros-home-actions {
+    grid-auto-flow: row;
+  }
+}
+
+/* Patrimônio em telas muito estreitas: os dois botões ficam um sobre o outro */
+@media (max-width: 359px) {
+  .patrimonio-home-actions {
+    grid-auto-flow: row;
+  }
 }
 
 .btn-pat-home {
