@@ -1547,6 +1547,16 @@ body.modal-aberto {
     width: 100%; /* Faz o bloco de valores ocupar toda a largura */
   }
 
+  /* Resumo Geral dos Relatórios: dois cards por linha no celular */
+  #relatorio-secao-resumo .relatorio-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Quando o último card fica sozinho na linha, ocupa a linha inteira */
+  #relatorio-secao-resumo .relatorio-item:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
   #btnToggleSidebar {
     display: block;
   }
