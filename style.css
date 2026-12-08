@@ -2355,6 +2355,12 @@ body.modal-aberto {
 }
 
 /* --- ESTILOS DE PATRIMÔNIO (DESKTOP E ESTRUTURA GERAL) --- */
+/* Árvore do Patrimônio: sem o recuo padrão de 40px que o navegador dá às listas,
+   para as seções acompanharem a largura do card "Patrimônio Acumulado Total" */
+#listaPatrimonioHierarquicaHome {
+  padding-left: 0;
+}
+
 .patrimonio-section-header {
   color: white;
   padding: 12px 15px;
