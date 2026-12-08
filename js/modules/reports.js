@@ -8,6 +8,7 @@ import {
   arredondarCentavos,
   corDoSaldo,
   formatarPercentual,
+  parseDateString,
 } from "./utils.js";
 import {
   calcularCrescimentoPatrimonial,
@@ -301,9 +302,28 @@ export function popularModalRelatorio(date) {
   const transporteEnviadoDoMes = transacoesDoMes.find(
     (t) => t.tipo === CONSTS.TIPO_TRANSACAO.TRANSPORTE && t.papel === "envio",
   );
+  // Rótulo curto do card (ex.: "Recebido (nov)", "Transportado (jan)"); o nome completo fica na dica (title).
+  // O mês é o do outro lado: a origem, no recebimento; o destino, no envio. Sem esses campos, usa o nome gravado.
+  const rotuloCurtoTransporte = (doc) => {
+    const mesAnoOutroLado =
+      doc.papel === "recebimento" ? doc.mesAnoOrigem : doc.mesAnoDestino;
+    if (!mesAnoOutroLado) return doc.nome;
+    const mesCurto = parseDateString(mesAnoOutroLado)
+      .toLocaleString("pt-BR", { month: "short" })
+      .replace(".", "");
+    const prefixo =
+      doc.sentido === "deficit"
+        ? doc.papel === "recebimento"
+          ? "Déficit herdado"
+          : "Déficit coberto"
+        : doc.papel === "recebimento"
+          ? "Recebido"
+          : "Transportado";
+    return `${prefixo} (${mesCurto})`;
+  };
   const linhaTransporteRelatorio = (doc, efeito) =>
     doc
-      ? `<div class="relatorio-item"><span>${doc.nome}</span><strong style="color: #34495e;">${efeito >= 0 ? "+ " : "- "}${valorPrivado(Math.abs(efeito))}</strong></div>`
+      ? `<div class="relatorio-item" title="${doc.nome}"><span>${rotuloCurtoTransporte(doc)}</span><strong style="color: #34495e;">${efeito >= 0 ? "+ " : "- "}${valorPrivado(Math.abs(efeito))}</strong></div>`
       : "";
 
   // --- RENDERIZAÇÃO: RESUMO GERAL ---
