@@ -278,7 +278,8 @@ export function renderizarListaCartoesCadastrados() {
     li.innerHTML = `
                 <div class="cartao-info" data-id="${cartao.id}" style="cursor:pointer; flex-grow: 1;">
                     <span class="cartao-nome" style="font-weight:bold;">${cartao.nome}${seloExcluido}</span>
-                    <span class="cartao-vencimento" style="font-size:0.85em; color:#666;">Venc. dia: ${cartao.diaVencimentoFatura} | Total no Mês: <strong>${valorPrivado(totalMes)}</strong></span>
+                    <span class="cartao-vencimento" style="font-size:0.85em; color:#666;">Vencimento: ${cartao.diaVencimentoFatura}</span>
+                    <span class="cartao-valor" style="font-size:0.85em; color:#666;">Valor: <strong>${valorPrivado(totalMes)}</strong></span>
                 </div>${botoesAcao}`;
     listaUl.appendChild(li);
   });

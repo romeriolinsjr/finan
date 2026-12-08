@@ -933,6 +933,15 @@ body.modal-aberto {
   color: #666;
 }
 
+/* Cartões de crédito: nome, vencimento e valor, cada um numa linha,
+   alinhados à esquerda (sem o recuo da regra .cartao-vencimento) */
+#listaCartoesHome .cartao-nome,
+#listaCartoesHome .cartao-vencimento,
+#listaCartoesHome .cartao-valor {
+  display: block;
+  margin-left: 0;
+}
+
 /* Destaque para Orçamentos Fixos (Gerenciamento) */
 #listaOrcamentosHome li.orcamento-item-ordinario {
   background-color: #e1f5fe;
@@ -1475,6 +1484,15 @@ body.modal-aberto {
      Anula, só nesta lista, a largura de 100% e a linha superior que a regra
      geral de .transaction-actions aplica no celular. */
   .divida-terceiro-item .transaction-actions {
+    width: auto;
+    padding-top: 0;
+    border-top: none;
+  }
+
+  /* Cartões de crédito: os botões ➕ ✎ ✖ ficam ao lado do texto, e não abaixo dele.
+     Anula, só nesta lista, a largura de 100% e a linha superior que a regra
+     geral de .transaction-actions aplica no celular. */
+  #listaCartoesHome .transaction-actions {
     width: auto;
     padding-top: 0;
     border-top: none;
