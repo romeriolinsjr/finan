@@ -8,12 +8,6 @@ As "Notas técnicas" registram apenas o que já foi conferido no código e as d�
 
 ---
 
-*Os itens 1 (botão "x" da busca), 2 (total dos cartões), 3 (crescimento patrimonial em Relatórios) e 6 (olho de ocultar valores em todos os menus) foram concluídos em 01/12/2026, e o item 4 (meta dos Ciclos dos cartões vinculada aos orçamentos de cartão) em 06/12/2026; todos constam de `docs/CONTEXTUALIZACAO.md`. A numeração dos demais foi mantida.*
+*Os itens 1 (botão "x" da busca), 2 (total dos cartões), 3 (crescimento patrimonial em Relatórios) e 6 (olho de ocultar valores em todos os menus) foram concluídos em 01/12/2026, e o item 4 (meta dos Ciclos dos cartões vinculada aos orçamentos de cartão) em 06/12/2026; todos constam de `docs/CONTEXTUALIZACAO.md`. O item 5 (reformulação da "Posição patrimonial mensal" do PDF) foi cancelado em 08/12/2026, por decisão do usuário: os dados que a seção já mostra o satisfazem.*
 
-## 5. Reformulação da "Posição patrimonial mensal" do PDF
-
-**Pedido:** reformular a seção "Posição patrimonial mensal" do PDF para mostrar outras informações (percentuais, dados) úteis ao acompanhamento das finanças. **Será discutido oportunamente.**
-
-**Notas técnicas:**
-- A seção fica em `export.js` e hoje mostra os cards "Formação de Ativos" e "Recursos para Amortização", os indicadores (TCP, Índice de Destinação para Amortização) e as legendas gerenciais (ver "Foco em Ativos e Legendas Gerenciais" na contextualização).
-- Qualquer número novo de fluxo mensal deve vir do motor (`obterDadosFinanceirosAgrupados`) e qualquer saldo de conta, de `obterSaldoItemAteMes` (Regra de Ouro 8).
+**No momento, não há alterações pendentes.** Novos pedidos entram aqui, numerados a partir do 7.
