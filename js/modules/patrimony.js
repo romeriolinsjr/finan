@@ -803,18 +803,33 @@ export function abrirHistoricoPatrimonio(id, callbackAbrir) {
               : "";
 
           // Operação com data depois de hoje: ainda não entrou no Saldo Real
+          // (em linha própria, abaixo do saldo; align-self evita que a tag se estique na largura toda)
           const tagAgendada =
             t.dataOperacao && t.dataOperacao > dataHojeStr
-              ? `<span style="font-size:0.85em; background:#ecf0f1; color:#7f8c8d; padding:1px 6px; border-radius:8px; margin-left:6px;">Agendada</span>`
+              ? `<span style="font-size:0.7em; background:#ecf0f1; color:#7f8c8d; padding:1px 6px; border-radius:8px; margin-top:3px; align-self:flex-start;">Agendada</span>`
               : "";
 
+          // Nome da operação em sentence case e com acento
+          const nomesOperacao = {
+            aporte: "Aporte",
+            resgate: "Resgate",
+            ajuste: "Ajuste",
+            amortizacao: "Amortização",
+          };
+          const nomeOperacao = nomesOperacao[op] || op;
+
+          // Lado esquerdo: uma informação por linha (data, operação, saldo e a tag "Agendada");
+          // o saldo, se precisar, quebra só entre "Saldo:" e o valor; lado direito: o valor nunca
+          // quebra entre o sinal e o número
           li.innerHTML = `
             <div style="display:flex; flex-direction:column; flex-grow: 1;">
-              <span style="font-size:0.8em; color:#7f8c8d;">${dataFmt} - ${op.toUpperCase()}${tagAgendada}</span>
-              <small style="color:#95a5a6;">Saldo: ${valorPrivado(saldoCorrente)}</small>
+              <span style="font-size:0.8em; color:#7f8c8d;">${dataFmt}</span>
+              <span style="font-size:0.8em; color:#7f8c8d;">${nomeOperacao}</span>
+              <small style="color:#95a5a6;">Saldo: <span style="white-space:nowrap;">${valorPrivado(saldoCorrente)}</span></small>
+              ${tagAgendada}
             </div>
-            <div style="display:flex; align-items:center; gap:5px;">
-              <span style="color:${cor}; font-weight:bold; display:block; text-align:right;">${sinal} ${valorPrivado(v)}</span>
+            <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
+              <span style="color:${cor}; font-weight:bold; display:block; text-align:right; white-space:nowrap;">${sinal} ${valorPrivado(v)}</span>
               ${btnExcluirAjuste}
             </div>`;
           elements.listaHistoricoPatrimonioUl.appendChild(li);
