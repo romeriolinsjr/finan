@@ -1,6 +1,6 @@
 **📑 CONTEXTUALIZAÇÃO DO PROJETO FINAN**
 
-*Versão de Alta Fidelidade — Consolidada em 08/12/2026*
+*Versão de Alta Fidelidade — Consolidada em 13/12/2026*
 
 Olá! Este é o **Finan**, um sistema de controle financeiro pessoal desenvolvido como um PWA (Progressive Web App). Esta janela de contexto foi aberta para dar continuidade ao desenvolvimento, garantindo que a IA compreenda a lógica de funcionamento, as tecnologias envolvidas e, principalmente, as Regras de Ouro de trabalho estabelecidas para este projeto. O seu diferencial não é apenas registrar gastos passados, mas sim planejar o futuro através de uma arquitetura baseada no **Ciclo Real de Caixa** do usuário — e, mais recentemente, apoiar a **construção de riqueza**, tratando o patrimônio não apenas como saldo, mas como estratégia de alocação.
 
@@ -226,7 +226,9 @@ O sistema gerencia o patrimônio em dois níveis: **Categorias** (Natureza) e **
 
   - **Card de fechamento, em duas linhas (🔄 29/11/2026):** "FECHAMENTO DO MÊS", com o valor cravado de *obterSaldoItemAteMes(sub.id, mesAnoAtivo)* — leitura do **mês inteiro**, de propósito, para ser coerente com a lista (abertura + operações listadas = fechamento). **Saldo real hoje:** quando há operações com data depois de hoje, uma linha menor no mesmo card mostra "Saldo real hoje: R\$ …", calculada pelo motor oficial com corte na data local de hoje (*obterSaldoItemAteMes(sub.id, mesAnoAtivo, dataHojeStr, true)*), o mesmo cálculo da árvore em modo Saldo Real; a linha só aparece quando os dois valores diferem. *Esta redação substitui a anterior, que registrava como decisão pendente o fechamento incluir operações agendadas sem indicar a diferença para o Saldo Real da árvore (decidiu-se manter o mês inteiro e mostrar os dois valores).*
 
-  - **Tag "Agendada" (🆕 29/11/2026):** na lista do extrato, cada operação com *dataOperacao* depois de hoje recebe uma pequena tag cinza "Agendada", ao lado da data e do tipo, indicando que ainda não entrou no Saldo Real.
+  - **Tag "Agendada" (🆕 29/11/2026; 🔄 13/12/2026):** na lista do extrato, cada operação com *dataOperacao* depois de hoje recebe uma pequena tag cinza "Agendada", em linha própria, abaixo do saldo, indicando que ainda não entrou no Saldo Real. A tag tem a largura do próprio texto (*align-self: flex-start*), sem se esticar na linha.
+
+  - **Uma informação por linha (🆕 13/12/2026):** em *abrirHistoricoPatrimonio* (*patrimony.js*), o lado esquerdo de cada operação mostra, em linhas próprias, a data, o tipo da operação ("Aporte", "Resgate", "Ajuste" ou "Amortização", em sentence case e com acento, pelo mapa *nomesOperacao*), "Saldo: R\$ …" e, se for o caso, a tag "Agendada". O lado direito (valor com sinal e, nos ajustes, o ✖) não é espremido (*flex-shrink: 0*), e o valor nunca quebra entre o sinal e o número (*white-space: nowrap*); o valor do saldo também não se divide, e, se faltar espaço, só "Saldo:" fica na linha de cima. **Razão:** no celular, a linha "data - TIPO Agendada" disputava espaço com o valor; a esquerda quebrava no meio da frase e a direita deixava o "+" numa linha e o valor na outra. **Limite conhecido:** em telas de 320 px (como o primeiro iPhone SE), um ajuste a partir de R\$ 1.000,00 passa um pouco da borda direita, por causa do ✖. *Esta redação substitui a anterior, em que a data, o tipo em maiúsculas (gerado do código interno, como "AMORTIZACAO", sem acento) e a tag ficavam numa só linha, acima do saldo.*
 
   - **Setas de navegação interna (\< e \>):** folheiam o histórico do ativo mês a mês pelo cabeçalho do modal, usando *state.currentPatrimonioExtratoDate* e exibindo o subtítulo do período (ex.: "Outubro de 2026"), **sem alterar a data da Home**.
 
