@@ -148,8 +148,20 @@ export function renderizarDividasDoMes() {
       });
 
       listaUl.appendChild(headerPessoa);
+      // Mesma ordem da lista de compras da fatura (cards.js): recorrentes > parceladas > únicas,
+      // e valor decrescente dentro de cada grupo; despesa sem frequência gravada vai para o fim
+      const prioridadeFrequencia = {
+        [CONSTS.FREQUENCIA.RECORRENTE]: 1,
+        [CONSTS.FREQUENCIA.PARCELADA]: 2,
+        [CONSTS.FREQUENCIA.UNICA]: 3,
+      };
       [...grupo.dividas]
-        .sort((a, b) => b.valor - a.valor)
+        .sort((a, b) => {
+          const prioridadeA = prioridadeFrequencia[a.frequencia] || 4;
+          const prioridadeB = prioridadeFrequencia[b.frequencia] || 4;
+          if (prioridadeA !== prioridadeB) return prioridadeA - prioridadeB;
+          return b.valor - a.valor;
+        })
         .forEach((divida) => {
           const li = document.createElement("li");
           li.className = "divida-terceiro-item";
