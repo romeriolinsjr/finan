@@ -1365,9 +1365,15 @@
       <div class="modal-content">
         <div class="modal-header">
           <div class="modal-title-container">
-            <button id="btnFaturaAnterior" title="Fatura Anterior"><</button>
-            <h2 id="faturaCartaoNomeTitulo">Detalhes da Fatura</h2>
-            <button id="btnFaturaProxima" title="Próxima Fatura">></button>
+            <!-- Título em duas linhas: nome do cartão e, abaixo, o mês entre as setas -->
+            <div class="fatura-titulo-bloco">
+              <h2 id="faturaCartaoNomeTitulo">Detalhes da Fatura</h2>
+              <div class="fatura-mes-nav">
+                <button id="btnFaturaAnterior" title="Fatura Anterior">‹</button>
+                <span id="faturaMesTitulo"></span>
+                <button id="btnFaturaProxima" title="Próxima Fatura">›</button>
+              </div>
+            </div>
             <!-- NOVO: Agrupador para os botões de ação -->
             <div class="modal-header-actions">
               <button

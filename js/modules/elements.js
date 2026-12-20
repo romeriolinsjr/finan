@@ -136,6 +136,7 @@ export const elements = {
     "modalDetalhesFaturaCartao",
   ),
   faturaCartaoNomeTitulo: document.getElementById("faturaCartaoNomeTitulo"),
+  faturaMesTitulo: document.getElementById("faturaMesTitulo"),
   faturaCartaoDataVencimento: document.getElementById(
     "faturaCartaoDataVencimento",
   ),

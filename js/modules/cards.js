@@ -44,6 +44,7 @@ export function popularModalDetalhesFatura(cartaoId, mesAnoFatura) {
   const cartao = state.cartoes.find((c) => c.id === cartaoId);
   if (!cartao) {
     elements.faturaCartaoNomeTitulo.textContent = "Cartão não encontrado";
+    if (elements.faturaMesTitulo) elements.faturaMesTitulo.textContent = "";
     elements.listaComprasFaturaCartaoUl.innerHTML =
       "<li>Ocorreu um erro ao carregar os detalhes.</li>";
     return;
@@ -69,9 +70,17 @@ export function popularModalDetalhesFatura(cartaoId, mesAnoFatura) {
   elements.btnAjustesFatura.dataset.mesAnoReferencia = mesAnoFatura;
   elements.faturaCartaoNomeTitulo.dataset.cartaoId = cartaoId;
   elements.faturaCartaoNomeTitulo.dataset.mesAno = mesAnoFatura;
-  elements.faturaCartaoNomeTitulo.textContent = `Fatura ${cartao.nome} - ${mesAnoFatura.substring(5, 7)}/${mesAnoFatura.substring(0, 4)}`;
+  // Título em duas linhas: o nome do cartão e, abaixo, o mês por extenso entre as setas
+  elements.faturaCartaoNomeTitulo.textContent = cartao.nome;
 
   const [ano, mes] = mesAnoFatura.split("-").map(Number);
+  if (elements.faturaMesTitulo) {
+    elements.faturaMesTitulo.textContent = new Date(
+      ano,
+      mes - 1,
+      1,
+    ).toLocaleString("pt-BR", { month: "long", year: "numeric" });
+  }
   const dataVenc = new Date(ano, mes - 1, cartao.diaVencimentoFatura);
   elements.faturaCartaoDataVencimento.textContent = dataVenc.toLocaleDateString(
     "pt-BR",
