@@ -686,8 +686,8 @@ export function abrirDetalhesFiltroRelatorio(
       );
     })
     .sort((a, b) => {
-      // Total do cartão: mesma ordem da lista de compras da fatura (cards.js)
-      if (ehTotalCartao) {
+      // Totais (cartão e ordinárias): mesma ordem da lista de compras da fatura (cards.js)
+      if (ehTotal) {
         const prioridade = {
           [CONSTS.FREQUENCIA.RECORRENTE]: 1,
           [CONSTS.FREQUENCIA.PARCELADA]: 2,
@@ -741,9 +741,9 @@ export function abrirDetalhesFiltroRelatorio(
       }
     }
 
-    // Total do cartão: subtítulos dos grupos de frequência, como na janela da fatura
+    // Totais (cartão e ordinárias): subtítulos dos grupos de frequência, como na janela da fatura
     const resumoGrupos = {};
-    if (ehTotalCartao) {
+    if (ehTotal) {
       itens.forEach((item) => {
         const grupo = rotuloGrupoFrequencia(item.frequencia);
         if (!resumoGrupos[grupo])
@@ -755,7 +755,7 @@ export function abrirDetalhesFiltroRelatorio(
     let grupoAtual = null;
 
     itens.forEach((item) => {
-      if (ehTotalCartao) {
+      if (ehTotal) {
         const grupo = rotuloGrupoFrequencia(item.frequencia);
         if (grupo !== grupoAtual) {
           grupoAtual = grupo;
