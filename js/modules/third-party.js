@@ -6,6 +6,9 @@ import {
   valorPrivado,
   getMesAnoChave,
   registrarUltimaAlteracao,
+  arredondarCentavos,
+  rotuloGrupoFrequencia,
+  criarTituloGrupoFatura,
 } from "./utils.js";
 
 export function renderizarDividasDoMes() {
@@ -155,6 +158,17 @@ export function renderizarDividasDoMes() {
         [CONSTS.FREQUENCIA.PARCELADA]: 2,
         [CONSTS.FREQUENCIA.UNICA]: 3,
       };
+      // Subtítulos dos grupos de frequência, com quantidade e subtotal, como na fatura
+      const resumoGrupos = {};
+      grupo.dividas.forEach((divida) => {
+        const rotulo = rotuloGrupoFrequencia(divida.frequencia);
+        if (!resumoGrupos[rotulo])
+          resumoGrupos[rotulo] = { quantidade: 0, total: 0 };
+        resumoGrupos[rotulo].quantidade += 1;
+        resumoGrupos[rotulo].total += Number(divida.valor) || 0;
+      });
+      let grupoAtual = null;
+
       [...grupo.dividas]
         .sort((a, b) => {
           const prioridadeA = prioridadeFrequencia[a.frequencia] || 4;
@@ -163,6 +177,18 @@ export function renderizarDividasDoMes() {
           return b.valor - a.valor;
         })
         .forEach((divida) => {
+          const rotulo = rotuloGrupoFrequencia(divida.frequencia);
+          if (rotulo !== grupoAtual) {
+            grupoAtual = rotulo;
+            const resumo = resumoGrupos[rotulo];
+            containerItens.appendChild(
+              criarTituloGrupoFatura(
+                rotulo,
+                resumo.quantidade,
+                valorPrivado(arredondarCentavos(resumo.total)),
+              ),
+            );
+          }
           const li = document.createElement("li");
           li.className = "divida-terceiro-item";
           if (divida.reembolsado) li.classList.add("reembolsado");

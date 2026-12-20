@@ -8,6 +8,9 @@ import {
   isOrcamentoFechado,
   registrarUltimaAlteracao,
   parseDateString,
+  arredondarCentavos,
+  rotuloGrupoFrequencia,
+  criarTituloGrupoFatura,
 } from "./utils.js";
 import {
   obterDadosFinanceirosAgrupados,
@@ -91,12 +94,14 @@ export function abrirModalDetalhesOrcamento(
     );
   });
 
-  // ORDENAÇÃO PADRONIZADA: 1º Recorrentes, 2º Parceladas, 3º Únicas; desempate por Valor Decrescente
+  // ORDENAÇÃO PADRONIZADA: 1º Recorrentes, 2º Parceladas, 3º Únicas, 4º sem frequência gravada
+  // (grupo "Outras", como na fatura); desempate por Valor Decrescente
   const getPesoFrequencia = (freq) => {
     if (freq === CONSTS.FREQUENCIA.RECORRENTE || freq === "recorrente")
       return 1;
     if (freq === CONSTS.FREQUENCIA.PARCELADA || freq === "parcelada") return 2;
-    return 3; // Únicas ou não definidas
+    if (freq === CONSTS.FREQUENCIA.UNICA) return 3;
+    return 4; // Não definidas
   };
 
   gastosVinculados.sort((a, b) => {
@@ -123,7 +128,29 @@ export function abrirModalDetalhesOrcamento(
     elements.listaGastosOrcamento.innerHTML =
       "<li>Nenhum gasto vinculado.</li>";
   else {
+    // Subtítulos dos grupos de frequência, com quantidade e subtotal, como na fatura
+    const resumoGrupos = {};
     gastosVinculados.forEach((gasto) => {
+      const grupo = rotuloGrupoFrequencia(gasto.frequencia);
+      if (!resumoGrupos[grupo]) resumoGrupos[grupo] = { quantidade: 0, total: 0 };
+      resumoGrupos[grupo].quantidade += 1;
+      resumoGrupos[grupo].total += Number(gasto.valor) || 0;
+    });
+    let grupoAtual = null;
+
+    gastosVinculados.forEach((gasto) => {
+      const grupo = rotuloGrupoFrequencia(gasto.frequencia);
+      if (grupo !== grupoAtual) {
+        grupoAtual = grupo;
+        const resumo = resumoGrupos[grupo];
+        elements.listaGastosOrcamento.appendChild(
+          criarTituloGrupoFatura(
+            grupo,
+            resumo.quantidade,
+            valorPrivado(arredondarCentavos(resumo.total)),
+          ),
+        );
+      }
       const li = document.createElement("li");
       li.innerHTML = `<span>${gasto.nome}</span><span>${valorPrivado(gasto.valor)}</span>`;
       elements.listaGastosOrcamento.appendChild(li);
