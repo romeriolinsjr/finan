@@ -818,9 +818,30 @@ body.modal-aberto {
   align-items: center;
   gap: 10px;
 }
+/* Janela da fatura: título em duas linhas (nome do cartão; abaixo, o mês entre as setas) */
+.fatura-titulo-bloco {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
 #faturaCartaoNomeTitulo {
-  flex-grow: 1;
-  text-align: center;
+  font-size: 1.15em;
+  line-height: 1.25;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.fatura-mes-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+#faturaMesTitulo {
+  font-size: 0.9em;
+  color: #7f8c8d;
+  white-space: nowrap;
 }
 #btnAddDespesaFromFatura,
 #btnAjustesFatura {
@@ -837,19 +858,22 @@ body.modal-aberto {
 }
 #btnFaturaAnterior,
 #btnFaturaProxima {
-  background-color: #3498db;
-  color: white;
+  background: none;
+  color: #3498db;
   border: none;
-  padding: 4px 10px;
-  border-radius: 5px;
-  font-size: 1.1em;
+  padding: 4px 8px; /* Área de toque maior que o desenho da seta, para o celular */
+  font-size: 1.4em;
   font-weight: bold;
+  line-height: 1;
   cursor: pointer;
-  transition: background-color 0.2s ease;
+  transition: color 0.2s ease;
+}
+#btnFaturaAnterior {
+  padding-left: 0; /* Alinha a seta à esquerda com o nome do cartão */
 }
 #btnFaturaAnterior:hover,
 #btnFaturaProxima:hover {
-  background-color: #2980b9;
+  color: #2980b9;
 }
 #btnAddDespesaFromFatura {
   color: #3498db;
