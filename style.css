@@ -1209,10 +1209,18 @@ body.modal-aberto {
   color: #7f8c8d;
 }
 
-/* Tags "Excluído" e "Conferida" da fatura: ao lado do nome no computador;
-   no celular, na linha da lupa (ver bloco @media max-width: 768px) */
-.selos-fatura-acoes {
+/* Tags da fatura ("Excluído", "Conferida" e "Paga") e da despesa ordinária ("Paga"):
+   ao lado do nome no computador; no celular, na linha da lupa ou dos botões ✎ ✖
+   (ver bloco @media max-width: 768px) */
+.selos-acoes {
   display: none;
+}
+/* "Paga" ao lado das outras tags, com o mesmo tamanho e espaçamento delas */
+.selos-nome .status-paga,
+.selos-acoes .status-paga {
+  font-size: 0.75em;
+  padding: 2px 6px;
+  margin-left: 5px;
 }
 
 .transaction-item.fatura-cartao .transaction-details {
@@ -1733,16 +1741,17 @@ body.modal-aberto {
     border-top: 1px solid #f0f0f0;
   }
 
-  /* Fatura: as tags descem do nome para a linha da lupa, encostadas à esquerda */
-  .transaction-item.fatura-cartao .selos-fatura-nome {
+  /* Fatura e despesa ordinária: as tags descem do nome para a linha da lupa
+     (ou dos botões ✎ ✖), encostadas à esquerda */
+  .selos-nome {
     display: none;
   }
-  .transaction-item.fatura-cartao .selos-fatura-acoes {
+  .selos-acoes {
     display: flex;
     align-items: center;
     margin-right: auto;
   }
-  .selos-fatura-acoes span:first-child {
+  .selos-acoes span:first-child {
     margin-left: 0 !important;
   }
 
