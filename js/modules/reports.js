@@ -618,8 +618,9 @@ export function abrirDetalhesFiltroRelatorio(
   // Card "Total" da Análise de Despesas: todas as despesas da categoria no mês,
   // com o mesmo critério do motor (totalGastoRealOrdinario / totalGastoRealCartao)
   const ehTotal = !tipoPatrimonio && frequencia === "total";
-  const ehTotalCartao =
-    ehTotal && categoria === CONSTS.CATEGORIA_DESPESA.CARTAO_CREDITO;
+  // Janelas de despesas do cartão (Únicas, Recorrentes, Parceladas e Total): misturam todos os cartões
+  const ehDespesaCartao =
+    !tipoPatrimonio && categoria === CONSTS.CATEGORIA_DESPESA.CARTAO_CREDITO;
 
   if (tipoPatrimonio) {
     if (tipoPatrimonio === "resgate") labelTitulo = "Patrimônio: Resgates";
@@ -741,9 +742,10 @@ export function abrirDetalhesFiltroRelatorio(
       }
     }
 
-    // Totais (cartão e ordinárias): subtítulos dos grupos de frequência, como na janela da fatura
+    // Janelas de despesas (Únicas, Recorrentes, Parceladas e Total, de cartão e ordinárias):
+    // subtítulos dos grupos de frequência, como na janela da fatura
     const resumoGrupos = {};
-    if (ehTotal) {
+    if (!tipoPatrimonio) {
       itens.forEach((item) => {
         const grupo = rotuloGrupoFrequencia(item.frequencia);
         if (!resumoGrupos[grupo])
@@ -755,7 +757,7 @@ export function abrirDetalhesFiltroRelatorio(
     let grupoAtual = null;
 
     itens.forEach((item) => {
-      if (ehTotal) {
+      if (!tipoPatrimonio) {
         const grupo = rotuloGrupoFrequencia(item.frequencia);
         if (grupo !== grupoAtual) {
           grupoAtual = grupo;
@@ -784,9 +786,9 @@ export function abrirDetalhesFiltroRelatorio(
       const li = document.createElement("li");
       li.style.cssText =
         "display:flex; justify-content:space-between; align-items:center; padding:10px 5px; border-bottom:1px solid #eee;";
-      // Total do cartão: a lista mistura todos os cartões, então cada compra mostra o seu
+      // Despesas do cartão: a lista mistura todos os cartões, então cada compra mostra o seu
       let linhaCartao = "";
-      if (ehTotalCartao) {
+      if (ehDespesaCartao) {
         const cartao = state.cartoes.find((c) => c.id === item.cartaoId);
         const nomeCartao = cartao ? cartao.nome : "Cartão desconhecido";
         linhaCartao = `<small style="flex-basis:100%; color:#7f8c8d; font-size:0.8em; margin-top:2px;">${nomeCartao}</small>`;
