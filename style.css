@@ -875,22 +875,27 @@ body.modal-aberto {
   margin-top: 15px;
   border-top: 1px solid #eee;
 }
-/* Janela da fatura: uma única rolagem. A lista de compras não tem rolagem própria, e o quadro de
-   conferência, a lista e o botão "Fechar" rolam juntos; só o topo (cartão, mês, setas e botões) fica fixo.
-   Antes, a lista rolava dentro de 300px e, no celular, mostrava só cerca de 4 compras. */
-#listaComprasFaturaCartao {
+/* Janelas da fatura e dos detalhes do orçamento: uma única rolagem. A lista não tem rolagem própria, e o
+   quadro do topo do corpo (conferência ou resumo do orçamento), a lista e o botão "Fechar" rolam juntos;
+   só o topo da janela (título e botões) fica fixo.
+   Antes, a lista rolava dentro de 300px e, no celular, mostrava só cerca de 4 itens. */
+#listaComprasFaturaCartao,
+#listaGastosOrcamento {
   max-height: none;
   overflow-y: visible;
 }
-#modalDetalhesFaturaCartao .modal-content {
+#modalDetalhesFaturaCartao .modal-content,
+#modalDetalhesOrcamento .modal-content {
   overflow-y: auto;
   padding-top: 0; /* Sem o recuo do celular, para nada aparecer acima do topo fixo ao rolar */
 }
-#modalDetalhesFaturaCartao .modal-body {
+#modalDetalhesFaturaCartao .modal-body,
+#modalDetalhesOrcamento .modal-body {
   overflow-y: visible;
   flex-shrink: 0;
 }
-#modalDetalhesFaturaCartao .modal-header {
+#modalDetalhesFaturaCartao .modal-header,
+#modalDetalhesOrcamento .modal-header {
   position: sticky;
   top: 0;
   z-index: 2;
@@ -924,9 +929,12 @@ body.modal-aberto {
 }
 
 /* Subtítulos dos grupos de frequência (Recorrentes, Parceladas, Únicas, Outras e Ajustes)
-   na janela da fatura e no "Cartão: Total" dos Relatórios (criarTituloGrupoFatura, utils.js) */
+   na janela da fatura, no "Cartão: Total" dos Relatórios, nos detalhes do orçamento e na lista de cada
+   pessoa em Despesas de terceiros (criarTituloGrupoFatura, utils.js) */
 #listaComprasFaturaCartao li.grupo-fatura-titulo,
-#listaDetalhesFiltroRelatorio li.grupo-fatura-titulo {
+#listaDetalhesFiltroRelatorio li.grupo-fatura-titulo,
+#listaGastosOrcamento li.grupo-fatura-titulo,
+#listaDividasTerceirosHome li.grupo-fatura-titulo {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -944,7 +952,9 @@ body.modal-aberto {
   border-radius: 4px;
 }
 #listaComprasFaturaCartao li.grupo-fatura-titulo:first-child,
-#listaDetalhesFiltroRelatorio li.grupo-fatura-titulo:first-child {
+#listaDetalhesFiltroRelatorio li.grupo-fatura-titulo:first-child,
+#listaGastosOrcamento li.grupo-fatura-titulo:first-child,
+#listaDividasTerceirosHome li.grupo-fatura-titulo:first-child {
   margin-top: 0;
 }
 
