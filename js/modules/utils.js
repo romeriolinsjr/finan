@@ -1,5 +1,6 @@
 import { elements } from "./elements.js";
 import { state } from "./state.js";
+import { CONSTS } from "./constants.js";
 import { db } from "./firebase-config.js"; // Adicionado para a função funcionar
 
 export function formatCurrency(value) {
@@ -19,6 +20,29 @@ export function formatCurrency(value) {
  */
 export function valorPrivado(value) {
   return `<span class="valor-privado"><span class="valor-real">${formatCurrency(value)}</span><span class="valor-oculto">R$ ●●●●●●</span></span>`;
+}
+
+/**
+ * Grupos de frequência nas listas de compras da fatura (janela da fatura e "Cartão: Total" dos Relatórios):
+ * rótulo do grupo de cada compra. A ordem dos grupos vem da ordenação de cada lista
+ * (Recorrentes, Parceladas, Únicas e, por último, as compras sem frequência gravada, em "Outras").
+ */
+export function rotuloGrupoFrequencia(frequencia) {
+  if (frequencia === CONSTS.FREQUENCIA.RECORRENTE) return "Recorrentes";
+  if (frequencia === CONSTS.FREQUENCIA.PARCELADA) return "Parceladas";
+  if (frequencia === CONSTS.FREQUENCIA.UNICA) return "Únicas";
+  return "Outras";
+}
+
+/**
+ * Subtítulo de um grupo nas listas de compras da fatura: rótulo, quantidade e subtotal (já formatado).
+ * Não tem a classe "transaction-item", por isso os cliques da lista o ignoram.
+ */
+export function criarTituloGrupoFatura(rotulo, quantidade, subtotalHtml) {
+  const li = document.createElement("li");
+  li.className = "grupo-fatura-titulo";
+  li.innerHTML = `<span>${rotulo} · ${quantidade}</span><span>${subtotalHtml}</span>`;
+  return li;
 }
 
 /**

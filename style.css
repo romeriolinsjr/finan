@@ -901,6 +901,31 @@ body.modal-aberto {
   padding: 3px;
 }
 
+/* Subtítulos dos grupos de frequência (Recorrentes, Parceladas, Únicas, Outras e Ajustes)
+   na janela da fatura e no "Cartão: Total" dos Relatórios (criarTituloGrupoFatura, utils.js) */
+#listaComprasFaturaCartao li.grupo-fatura-titulo,
+#listaDetalhesFiltroRelatorio li.grupo-fatura-titulo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  list-style: none;
+  background: #f4f6f8;
+  color: #7f8c8d;
+  font-size: 0.75em;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 6px 8px;
+  margin-top: 10px;
+  border-bottom: none;
+  border-radius: 4px;
+}
+#listaComprasFaturaCartao li.grupo-fatura-titulo:first-child,
+#listaDetalhesFiltroRelatorio li.grupo-fatura-titulo:first-child {
+  margin-top: 0;
+}
+
 .ajuste-fatura-item .compra-nome {
   font-style: italic;
   color: #555;

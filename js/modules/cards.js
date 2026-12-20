@@ -8,6 +8,9 @@ import {
   parseDateString,
   calcularTotalAjustes,
   registrarUltimaAlteracao,
+  arredondarCentavos,
+  rotuloGrupoFrequencia,
+  criarTituloGrupoFatura,
 } from "./utils.js";
 
 export function abrirModalDetalhesFatura(
@@ -153,7 +156,35 @@ export function popularModalDetalhesFatura(cartaoId, mesAnoFatura) {
     return;
   }
 
+  // Subtítulos dos grupos (Recorrentes, Parceladas, Únicas, Outras e Ajustes), com quantidade e subtotal
+  const grupoDoItem = (item) =>
+    item.renderType === "ajuste"
+      ? "Ajustes"
+      : rotuloGrupoFrequencia(item.frequencia);
+  const resumoGrupos = {};
   itensParaRenderizar.forEach((item) => {
+    const grupo = grupoDoItem(item);
+    if (!resumoGrupos[grupo]) resumoGrupos[grupo] = { quantidade: 0, total: 0 };
+    resumoGrupos[grupo].quantidade += 1;
+    resumoGrupos[grupo].total += Number(item.valor) || 0;
+  });
+  let grupoAtual = null;
+
+  itensParaRenderizar.forEach((item) => {
+    const grupo = grupoDoItem(item);
+    if (grupo !== grupoAtual) {
+      grupoAtual = grupo;
+      const resumo = resumoGrupos[grupo];
+      const subtotal = valorPrivado(arredondarCentavos(resumo.total));
+      elements.listaComprasFaturaCartaoUl.appendChild(
+        criarTituloGrupoFatura(
+          grupo,
+          resumo.quantidade,
+          grupo === "Ajustes" ? `- ${subtotal}` : subtotal,
+        ),
+      );
+    }
+
     const li = document.createElement("li");
     li.classList.add("transaction-item");
     if (item.renderType === "compra") {
