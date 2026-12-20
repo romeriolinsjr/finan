@@ -1201,6 +1201,20 @@ body.modal-aberto {
   transform: scale(1.1);
 }
 
+/* Ícone de cartão antes do nome da fatura em Transações */
+.icone-cartao-fatura {
+  display: inline-flex;
+  vertical-align: -3px;
+  margin-right: 6px;
+  color: #7f8c8d;
+}
+
+/* Tags "Excluído" e "Conferida" da fatura: ao lado do nome no computador;
+   no celular, na linha da lupa (ver bloco @media max-width: 768px) */
+.selos-fatura-acoes {
+  display: none;
+}
+
 .transaction-item.fatura-cartao .transaction-details {
   cursor: default;
 }
@@ -1717,6 +1731,19 @@ body.modal-aberto {
     justify-content: flex-end;
     padding-top: 8px;
     border-top: 1px solid #f0f0f0;
+  }
+
+  /* Fatura: as tags descem do nome para a linha da lupa, encostadas à esquerda */
+  .transaction-item.fatura-cartao .selos-fatura-nome {
+    display: none;
+  }
+  .transaction-item.fatura-cartao .selos-fatura-acoes {
+    display: flex;
+    align-items: center;
+    margin-right: auto;
+  }
+  .selos-fatura-acoes span:first-child {
+    margin-left: 0 !important;
   }
 
   .transaction-main-info {

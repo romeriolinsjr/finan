@@ -479,6 +479,18 @@ export function criarElementoFatura(item, actionsDiv) {
     ? '<span class="status-conferida" style="background: #3498db; color: white; padding: 2px 6px; border-radius: 4px; font-size: 0.75em; margin-left: 5px;">Conferida</span>'
     : "";
 
+  // Ícone de cartão no lugar das palavras "Fatura" e "(Fatura do Cartão)"
+  const iconeCartao =
+    '<span class="icone-cartao-fatura" title="Fatura do cartão"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"></rect><line x1="2.5" y1="10" x2="21.5" y2="10"></line><line x1="6" y1="15" x2="10" y2="15"></line></svg></span>';
+
+  // No celular, as tags "Excluído" e "Conferida" aparecem na linha da lupa (o CSS mostra só uma das duas cópias)
+  if (seloExcluido || seloConferida) {
+    const selosAcoes = document.createElement("span");
+    selosAcoes.className = "selos-fatura-acoes";
+    selosAcoes.innerHTML = `${seloExcluido}${seloConferida}`;
+    actionsDiv.appendChild(selosAcoes);
+  }
+
   const viewButton = document.createElement("button");
   viewButton.className = "btn-view-fatura";
   viewButton.innerHTML = "🔍";
@@ -490,8 +502,7 @@ export function criarElementoFatura(item, actionsDiv) {
   return `<label class="transaction-main-info" for="fatura-check-${item.cartaoId}">
                     <input type="checkbox" id="fatura-check-${item.cartaoId}" class="fatura-checkbox" data-cartao-id="${item.cartaoId}" data-mes-ano-fatura="${item.mesAnoReferencia}" ${item.paga ? "checked" : ""}>
                     <div class="transaction-name-category">
-                        <span class="transaction-name">${item.nome}${seloExcluido}${seloConferida}</span>
-                        <span class="transaction-category">(Fatura do Cartão)</span>
+                        <span class="transaction-name">${iconeCartao}${item.nome}<span class="selos-fatura-nome">${seloExcluido}${seloConferida}</span></span>
                     </div>
                 </label>
                 <div class="transaction-value-date">
@@ -903,7 +914,7 @@ export function renderizarTransacoesDoMes() {
         tipoDisplay: CONSTS.TIPO_RENDERIZACAO.FATURA,
         ordemMaster: 3,
         cartaoId: fatura.cartaoId,
-        nome: `Fatura ${fatura.cartaoNome}`,
+        nome: fatura.cartaoNome,
         valor:
           fatura.totalValor -
           calcularTotalAjustes(fatura.cartaoId, mesAnoReferenciaAtual),
