@@ -875,6 +875,28 @@ body.modal-aberto {
   margin-top: 15px;
   border-top: 1px solid #eee;
 }
+/* Janela da fatura: uma única rolagem. A lista de compras não tem rolagem própria, e o quadro de
+   conferência, a lista e o botão "Fechar" rolam juntos; só o topo (cartão, mês, setas e botões) fica fixo.
+   Antes, a lista rolava dentro de 300px e, no celular, mostrava só cerca de 4 compras. */
+#listaComprasFaturaCartao {
+  max-height: none;
+  overflow-y: visible;
+}
+#modalDetalhesFaturaCartao .modal-content {
+  overflow-y: auto;
+  padding-top: 0; /* Sem o recuo do celular, para nada aparecer acima do topo fixo ao rolar */
+}
+#modalDetalhesFaturaCartao .modal-body {
+  overflow-y: visible;
+  flex-shrink: 0;
+}
+#modalDetalhesFaturaCartao .modal-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background-color: #fefefe;
+}
+
 #listaComprasFaturaCartao li,
 #listaGastosOrcamento li {
   padding: 10px 5px;
