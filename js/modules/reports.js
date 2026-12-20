@@ -9,6 +9,8 @@ import {
   corDoSaldo,
   formatarPercentual,
   parseDateString,
+  rotuloGrupoFrequencia,
+  criarTituloGrupoFatura,
 } from "./utils.js";
 import {
   calcularCrescimentoPatrimonial,
@@ -739,7 +741,35 @@ export function abrirDetalhesFiltroRelatorio(
       }
     }
 
+    // Total do cartão: subtítulos dos grupos de frequência, como na janela da fatura
+    const resumoGrupos = {};
+    if (ehTotalCartao) {
+      itens.forEach((item) => {
+        const grupo = rotuloGrupoFrequencia(item.frequencia);
+        if (!resumoGrupos[grupo])
+          resumoGrupos[grupo] = { quantidade: 0, total: 0 };
+        resumoGrupos[grupo].quantidade += 1;
+        resumoGrupos[grupo].total += Number(item.valor) || 0;
+      });
+    }
+    let grupoAtual = null;
+
     itens.forEach((item) => {
+      if (ehTotalCartao) {
+        const grupo = rotuloGrupoFrequencia(item.frequencia);
+        if (grupo !== grupoAtual) {
+          grupoAtual = grupo;
+          const resumo = resumoGrupos[grupo];
+          elements.listaDetalhesFiltroRelatorioUl.appendChild(
+            criarTituloGrupoFatura(
+              grupo,
+              resumo.quantidade,
+              valorPrivado(arredondarCentavos(resumo.total)),
+            ),
+          );
+        }
+      }
+
       // Identifica se este item específico está na última parcela
       const isUltimaParcela =
         ehParceladasComAviso &&
