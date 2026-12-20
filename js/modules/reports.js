@@ -453,7 +453,7 @@ export function popularModalRelatorio(date) {
             </div>
             <strong>${valorPrivado(subtotaisOrd.parcelada)}</strong>
           </div>
-          <div class="relatorio-item-analise" style="font-weight: bold; margin-top: 15px; border-left-color: #3498db;">
+          <div class="relatorio-item-analise clicavel" data-cat="${CONSTS.CATEGORIA_DESPESA.ORDINARIA}" data-freq="total" style="font-weight: bold; margin-top: 15px; border-left-color: #3498db;">
             <span>Total</span> <strong>${valorPrivado(dados.totalGastoRealOrdinario)}</strong>
           </div>
         </div>
@@ -472,7 +472,7 @@ export function popularModalRelatorio(date) {
             </div>
             <strong>${valorPrivado(subtotaisCartao.parcelada)}</strong>
           </div>
-          <div class="relatorio-item-analise" style="font-weight: bold; margin-top: 15px; border-left-color: #3498db;">
+          <div class="relatorio-item-analise clicavel" data-cat="${CONSTS.CATEGORIA_DESPESA.CARTAO_CREDITO}" data-freq="total" style="font-weight: bold; margin-top: 15px; border-left-color: #3498db;">
             <span>Total</span> <strong>${valorPrivado(dados.totalGastoRealCartao)}</strong>
           </div>
         </div>
@@ -613,6 +613,12 @@ export function abrirDetalhesFiltroRelatorio(
   const mesAno = getMesAnoChave(date);
   let labelTitulo = "";
 
+  // Card "Total" da Análise de Despesas: todas as despesas da categoria no mês,
+  // com o mesmo critério do motor (totalGastoRealOrdinario / totalGastoRealCartao)
+  const ehTotal = !tipoPatrimonio && frequencia === "total";
+  const ehTotalCartao =
+    ehTotal && categoria === CONSTS.CATEGORIA_DESPESA.CARTAO_CREDITO;
+
   if (tipoPatrimonio) {
     if (tipoPatrimonio === "resgate") labelTitulo = "Patrimônio: Resgates";
     else if (tipoPatrimonio === "amortizacao")
@@ -632,7 +638,7 @@ export function abrirDetalhesFiltroRelatorio(
         ? "Única"
         : frequencia.charAt(0).toUpperCase() + frequencia.slice(1);
 
-    labelTitulo = `${labelCat}: ${labelFreq}s`;
+    labelTitulo = ehTotal ? `${labelCat}: Total` : `${labelCat}: ${labelFreq}s`;
   }
 
   elements.detalhesFiltroRelatorioTitulo.textContent = labelTitulo;
@@ -664,13 +670,33 @@ export function abrirDetalhesFiltroRelatorio(
           naturezaEfetiva === tipoAlvo
         );
       }
+      if (ehTotal) {
+        return (
+          t.mesAnoReferencia === mesAno &&
+          t.tipo === CONSTS.TIPO_TRANSACAO.DESPESA &&
+          t.categoria === categoria
+        );
+      }
       return (
         t.mesAnoReferencia === mesAno &&
         t.categoria === categoria &&
         t.frequencia === frequencia
       );
     })
-    .sort((a, b) => b.valor - a.valor);
+    .sort((a, b) => {
+      // Total do cartão: mesma ordem da lista de compras da fatura (cards.js)
+      if (ehTotalCartao) {
+        const prioridade = {
+          [CONSTS.FREQUENCIA.RECORRENTE]: 1,
+          [CONSTS.FREQUENCIA.PARCELADA]: 2,
+          [CONSTS.FREQUENCIA.UNICA]: 3,
+        };
+        const prioridadeA = prioridade[a.frequencia] || 4;
+        const prioridadeB = prioridade[b.frequencia] || 4;
+        if (prioridadeA !== prioridadeB) return prioridadeA - prioridadeB;
+      }
+      return b.valor - a.valor;
+    });
 
   if (itens.length === 0) {
     elements.listaDetalhesFiltroRelatorioUl.innerHTML =
@@ -679,12 +705,12 @@ export function abrirDetalhesFiltroRelatorio(
     // NOVO: Banner informativo no topo do modal se for o filtro de compras parceladas de cartão
     const ehParceladasCartao =
       categoria === CONSTS.CATEGORIA_DESPESA.CARTAO_CREDITO &&
-      frequencia === CONSTS.FREQUENCIA.PARCELADA;
+      (frequencia === CONSTS.FREQUENCIA.PARCELADA || ehTotal);
 
     // NOVO: O mesmo aviso vale para as despesas ordinárias parceladas (receitas ficam de fora)
     const ehParceladasOrd =
       categoria === CONSTS.CATEGORIA_DESPESA.ORDINARIA &&
-      frequencia === CONSTS.FREQUENCIA.PARCELADA;
+      (frequencia === CONSTS.FREQUENCIA.PARCELADA || ehTotal);
     const ehParceladasComAviso = ehParceladasCartao || ehParceladasOrd;
     const rotuloUma = ehParceladasCartao ? "compra encerra" : "despesa encerra";
     const rotuloVarias = ehParceladasCartao
@@ -693,7 +719,10 @@ export function abrirDetalhesFiltroRelatorio(
 
     if (ehParceladasComAviso) {
       const finalizando = itens.filter(
-        (t) => t.totalParcelas && t.parcelaAtual === t.totalParcelas,
+        (t) =>
+          t.frequencia === CONSTS.FREQUENCIA.PARCELADA &&
+          t.totalParcelas &&
+          t.parcelaAtual === t.totalParcelas,
       );
       if (finalizando.length > 0) {
         const totalLiberado = finalizando.reduce((s, t) => s + t.valor, 0);
@@ -714,6 +743,7 @@ export function abrirDetalhesFiltroRelatorio(
       // Identifica se este item específico está na última parcela
       const isUltimaParcela =
         ehParceladasComAviso &&
+        item.frequencia === CONSTS.FREQUENCIA.PARCELADA &&
         item.totalParcelas &&
         item.parcelaAtual === item.totalParcelas;
 
@@ -724,10 +754,19 @@ export function abrirDetalhesFiltroRelatorio(
       const li = document.createElement("li");
       li.style.cssText =
         "display:flex; justify-content:space-between; align-items:center; padding:10px 5px; border-bottom:1px solid #eee;";
+      // Total do cartão: a lista mistura todos os cartões, então cada compra mostra o seu
+      let linhaCartao = "";
+      if (ehTotalCartao) {
+        const cartao = state.cartoes.find((c) => c.id === item.cartaoId);
+        const nomeCartao = cartao ? cartao.nome : "Cartão desconhecido";
+        linhaCartao = `<small style="flex-basis:100%; color:#7f8c8d; font-size:0.8em; margin-top:2px;">${nomeCartao}</small>`;
+      }
+
       li.innerHTML = `
         <div style="display:flex; align-items:center; flex-wrap:wrap;">
           <span>${item.nome}</span>
           ${tagFinaliza}
+          ${linhaCartao}
         </div>
         <strong>${valorPrivado(item.valor)}</strong>`;
       elements.listaDetalhesFiltroRelatorioUl.appendChild(li);
