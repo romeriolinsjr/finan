@@ -425,6 +425,16 @@ export function criarElementoDespesa(item, actionsDiv) {
       )
     : "N/D";
 
+  const seloPaga = item.paga ? '<span class="status-paga">Paga</span>' : "";
+
+  // No celular, a tag "Paga" aparece na linha dos botões ✎ ✖ (o CSS mostra só uma das duas cópias)
+  if (seloPaga) {
+    const selosAcoes = document.createElement("span");
+    selosAcoes.className = "selos-acoes";
+    selosAcoes.innerHTML = seloPaga;
+    actionsDiv.appendChild(selosAcoes);
+  }
+
   const editButton = document.createElement("button");
   editButton.className = "btn-edit";
   editButton.innerHTML = "✎";
@@ -446,7 +456,7 @@ export function criarElementoDespesa(item, actionsDiv) {
                       item.paga ? "checked" : ""
                     }>
                     <div class="transaction-name-category">
-                        <span class="transaction-name">${nomeDisplay}</span>
+                        <span class="transaction-name">${nomeDisplay}<span class="selos-nome">${seloPaga}</span></span>
                         <span class="transaction-category">${categoriaDisplay}</span>
                     </div>
                 </label>
@@ -455,7 +465,6 @@ export function criarElementoDespesa(item, actionsDiv) {
                       item.valor,
                     )}</span>
                     <span class="transaction-date">${dataFormatada}</span>
-                    ${item.paga ? '<span class="status-paga">Paga</span>' : ""}
                 </div>`;
 }
 
@@ -483,11 +492,13 @@ export function criarElementoFatura(item, actionsDiv) {
   const iconeCartao =
     '<span class="icone-cartao-fatura" title="Fatura do cartão"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"></rect><line x1="2.5" y1="10" x2="21.5" y2="10"></line><line x1="6" y1="15" x2="10" y2="15"></line></svg></span>';
 
-  // No celular, as tags "Excluído" e "Conferida" aparecem na linha da lupa (o CSS mostra só uma das duas cópias)
-  if (seloExcluido || seloConferida) {
+  const seloPaga = item.paga ? '<span class="status-paga">Paga</span>' : "";
+
+  // No celular, as tags "Excluído", "Conferida" e "Paga" aparecem na linha da lupa (o CSS mostra só uma das duas cópias)
+  if (seloExcluido || seloConferida || seloPaga) {
     const selosAcoes = document.createElement("span");
-    selosAcoes.className = "selos-fatura-acoes";
-    selosAcoes.innerHTML = `${seloExcluido}${seloConferida}`;
+    selosAcoes.className = "selos-acoes";
+    selosAcoes.innerHTML = `${seloExcluido}${seloConferida}${seloPaga}`;
     actionsDiv.appendChild(selosAcoes);
   }
 
@@ -502,7 +513,7 @@ export function criarElementoFatura(item, actionsDiv) {
   return `<label class="transaction-main-info" for="fatura-check-${item.cartaoId}">
                     <input type="checkbox" id="fatura-check-${item.cartaoId}" class="fatura-checkbox" data-cartao-id="${item.cartaoId}" data-mes-ano-fatura="${item.mesAnoReferencia}" ${item.paga ? "checked" : ""}>
                     <div class="transaction-name-category">
-                        <span class="transaction-name">${iconeCartao}${item.nome}<span class="selos-fatura-nome">${seloExcluido}${seloConferida}</span></span>
+                        <span class="transaction-name">${iconeCartao}${item.nome}<span class="selos-nome">${seloExcluido}${seloConferida}${seloPaga}</span></span>
                     </div>
                 </label>
                 <div class="transaction-value-date">
@@ -510,7 +521,6 @@ export function criarElementoFatura(item, actionsDiv) {
                     <div class="fatura-date-container">
                         <span class="transaction-date">${dataFormatada}</span>
                     </div>
-                    ${item.paga ? '<span class="status-paga">Paga</span>' : ""}
                 </div>`;
 }
 
