@@ -436,6 +436,14 @@ export function popularModalRelatorio(date) {
       ? `<small style="color: #27ae60; font-size: 0.75em; font-weight: 600; margin-top: 3px; display: block;">🏁 ${qtdTerminandoOrd} ${qtdTerminandoOrd === 1 ? "despesa encerra" : "despesas encerram"} este mês (${valorPrivado(valorTerminandoOrd)})</small>`
       : "";
 
+  // Card "Total" do Cartão de Crédito: o Total soma as compras sem os ajustes de fatura;
+  // nos meses com ajuste, mostra o ajuste e o valor a pagar (igual a Cartões de crédito e ao PDF)
+  const avisoAjustesCartao =
+    dados.totalAjustesDoMes !== 0
+      ? `<small style="color: #7f8c8d; font-size: 0.75em; font-weight: normal; margin-top: 3px; display: block;">Ajustes de fatura: - ${valorPrivado(dados.totalAjustesDoMes)}</small>
+         <small style="color: #7f8c8d; font-size: 0.75em; font-weight: normal; display: block;">A pagar: ${valorPrivado(arredondarCentavos(dados.totalGastoRealCartao - dados.totalAjustesDoMes))}</small>`
+      : "";
+
   const analiseDespesasHTML = `
     <section class="relatorio-secao">
       <h3>Análise de Despesas</h3>
@@ -475,7 +483,11 @@ export function popularModalRelatorio(date) {
             <strong>${valorPrivado(subtotaisCartao.parcelada)}</strong>
           </div>
           <div class="relatorio-item-analise clicavel" data-cat="${CONSTS.CATEGORIA_DESPESA.CARTAO_CREDITO}" data-freq="total" style="font-weight: bold; margin-top: 15px; border-left-color: #3498db;">
-            <span>Total</span> <strong>${valorPrivado(dados.totalGastoRealCartao)}</strong>
+            <div style="display: flex; flex-direction: column;">
+              <span>Total</span>
+              ${avisoAjustesCartao}
+            </div>
+            <strong>${valorPrivado(dados.totalGastoRealCartao)}</strong>
           </div>
         </div>
       </div>
