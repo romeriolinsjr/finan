@@ -1037,11 +1037,13 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!cartaoId) return;
 
     if (e.target.closest(".cartao-info")) {
+      // Na aba "Despesas totais", a fatura lista também as compras de terceiros
       cards.abrirModalDetalhesFatura(
         cartaoId,
         utils.getMesAnoChave(state.currentDate),
         ui.abrirModalEspecifico,
         cards.popularModalDetalhesFatura,
+        state.cartoesAbaAtiva === "totais",
       );
     } else if (e.target.closest(".btn-add-despesa-cartao")) {
       trans.abrirModalDespesaCartaoRapida(
