@@ -18,8 +18,12 @@ export function abrirModalDetalhesFatura(
   mesAnoFatura,
   callbackAbrirModal,
   callbackPopular,
+  incluirTerceiros = false,
 ) {
   state.currentFaturaDate = parseDateString(mesAnoFatura);
+  // Só a aba "Despesas totais" de Cartões de crédito abre a fatura com as compras de terceiros;
+  // as setas ‹ › e os redesenhos mantêm o modo em que a janela foi aberta
+  state.faturaComTerceiros = incluirTerceiros;
   callbackPopular(cartaoId, mesAnoFatura);
   callbackAbrirModal(
     elements.modalDetalhesFaturaCartao,
@@ -141,12 +145,19 @@ export function popularModalDetalhesFatura(cartaoId, mesAnoFatura) {
 
   let itensParaRenderizar = [
     ...minhasCompras.map((c) => ({ ...c, renderType: "compra" })),
+    // Aberta pela aba "Despesas totais": as compras de terceiros entram num grupo próprio
+    ...(state.faturaComTerceiros
+      ? comprasTerceiros.map((d) => ({ ...d, renderType: "terceiro" }))
+      : []),
     ...ajustes.map((a) => ({ ...a, renderType: "ajuste" })),
   ];
 
+  // Ordem dos blocos: minhas compras, compras de terceiros e ajustes
+  const ordemBloco = { compra: 1, terceiro: 2, ajuste: 3 };
+
   itensParaRenderizar.sort((a, b) => {
-    if (a.renderType === "ajuste" && b.renderType === "compra") return 1;
-    if (a.renderType === "compra" && b.renderType === "ajuste") return -1;
+    if (a.renderType !== b.renderType)
+      return ordemBloco[a.renderType] - ordemBloco[b.renderType];
     const prioridade = {
       [CONSTS.FREQUENCIA.RECORRENTE]: 1,
       [CONSTS.FREQUENCIA.PARCELADA]: 2,
@@ -165,11 +176,13 @@ export function popularModalDetalhesFatura(cartaoId, mesAnoFatura) {
     return;
   }
 
-  // Subtítulos dos grupos (Recorrentes, Parceladas, Únicas, Outras e Ajustes), com quantidade e subtotal
+  // Subtítulos dos grupos (Recorrentes, Parceladas, Únicas, Outras, Terceiros e Ajustes), com quantidade e subtotal
   const grupoDoItem = (item) =>
     item.renderType === "ajuste"
       ? "Ajustes"
-      : rotuloGrupoFrequencia(item.frequencia);
+      : item.renderType === "terceiro"
+        ? "Terceiros"
+        : rotuloGrupoFrequencia(item.frequencia);
   const resumoGrupos = {};
   itensParaRenderizar.forEach((item) => {
     const grupo = grupoDoItem(item);
@@ -228,6 +241,15 @@ export function popularModalDetalhesFatura(cartaoId, mesAnoFatura) {
       actionsDiv.appendChild(deleteButton);
       li.appendChild(detailsDiv);
       li.appendChild(actionsDiv);
+    } else if (item.renderType === "terceiro") {
+      // Compra de terceiro: nome (com a parcela), a pessoa abaixo e o valor, sem botões
+      // (é editada, excluída e reembolsada em Despesas de terceiros)
+      let nomeCompra = item.nomeTransacao;
+      if (item.frequencia === CONSTS.FREQUENCIA.PARCELADA)
+        nomeCompra += ` (${item.parcelaAtual}/${item.totalParcelas})`;
+      const pessoa = state.pessoas.find((p) => p.id === item.pessoaId);
+      const nomePessoa = pessoa ? pessoa.nome : "Pessoa desconhecida";
+      li.innerHTML = `<div class="transaction-details"><span class="compra-nome">${nomeCompra}<small style="display: block; color: #7f8c8d; font-size: 0.8em; margin-top: 2px;">${nomePessoa}</small></span><span class="compra-valor">${valorPrivado(item.valor)}</span></div>`;
     } else if (item.renderType === "ajuste") {
       li.classList.add("ajuste-fatura-item");
       li.innerHTML = `<div class="transaction-details"><span class="compra-nome">${item.descricao}</span><span class="compra-valor">- ${valorPrivado(item.valor)}</span></div>`;
