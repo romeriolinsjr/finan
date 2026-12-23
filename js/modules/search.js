@@ -108,7 +108,7 @@ export function renderizarResultadosBusca(resultados, termoBusca) {
       efeitoTransporte !== null
         ? `${efeitoTransporte >= 0 ? "+" : "-"} ${valorPrivado(Math.abs(efeitoTransporte))}`
         : valorAjusteSaldo !== null
-          ? `${valorAjusteSaldo >= 0 ? "+" : "-"} ${valorPrivado(Math.abs(valorAjusteSaldo))}`
+          ? `${valorAjusteSaldo < 0 ? "- " : ""}${valorPrivado(Math.abs(valorAjusteSaldo))}`
           : item.tipo === "receita"
           ? `+ ${valorPrivado(item.valor)}`
           : `- ${valorPrivado(item.valor)}`;

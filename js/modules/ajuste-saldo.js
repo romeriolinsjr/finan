@@ -29,9 +29,9 @@ function dataLocalHoje() {
   );
 }
 
-// Valor com sinal, em reais ("+ R$ 10,00" ou "- R$ 10,00"), ocultado pelo olho
+// Valor em reais, com "-" só quando negativo ("R$ 10,00" ou "- R$ 10,00"), ocultado pelo olho
 function valorComSinal(valor) {
-  return `${valor >= 0 ? "+ " : "- "}${valorPrivado(Math.abs(valor))}`;
+  return `${valor < 0 ? "- " : ""}${valorPrivado(Math.abs(valor))}`;
 }
 
 // Ajuste de saldo do mês (no máximo um por mês)
