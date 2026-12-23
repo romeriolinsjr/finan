@@ -1292,6 +1292,14 @@ body.modal-aberto {
   cursor: default;
 }
 
+/* Sem mãozinha nas linhas em que a área do nome não é clicável (Transporte de saldo e Ajuste de saldo):
+   nelas, as ações ficam só nos botões ✎ ✖. Nas despesas, faturas e operações de patrimônio, a área do nome
+   marca a caixinha de "paga", e nos orçamentos abre os detalhes; essas continuam com a mãozinha. */
+.transaction-item.transporte .transaction-main-info,
+.transaction-item.ajuste-saldo .transaction-main-info {
+  cursor: default;
+}
+
 /* ========================================= */
 /*         ESTILOS PARA OS RELATÓRIOS        */
 /* ========================================= */
