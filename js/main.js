@@ -961,17 +961,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   if (elements.modalAjusteSaldo) {
-    // Prévia do "Novo ajuste" ao digitar o valor ou trocar o sentido
+    // Prévia do "Novo ajuste" ao digitar o valor (com "-" na frente, o valor é subtraído)
     elements.valorAjusteSaldo.addEventListener(
       "input",
-      ajusteSaldo.atualizarPreviaAjusteSaldo,
-    );
-    elements.radioAjusteAcrescimo.addEventListener(
-      "change",
-      ajusteSaldo.atualizarPreviaAjusteSaldo,
-    );
-    elements.radioAjusteReducao.addEventListener(
-      "change",
       ajusteSaldo.atualizarPreviaAjusteSaldo,
     );
     // "Calcular pelo saldo da conta": mostra o campo e calcula a diferença ao digitar
