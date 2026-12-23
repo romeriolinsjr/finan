@@ -342,7 +342,7 @@ export function popularModalRelatorio(date) {
     (t) => t.tipo === CONSTS.TIPO_TRANSACAO.AJUSTE_SALDO,
   );
   const cardAjusteSaldo = temAjusteSaldo
-    ? `<div class="relatorio-item"><span>Ajuste de saldo</span><strong style="color: #b7950b;">${dados.ajusteSaldo >= 0 ? "+ " : "- "}${valorPrivado(Math.abs(dados.ajusteSaldo))}</strong></div>`
+    ? `<div class="relatorio-item"><span>Ajuste de saldo</span><strong style="color: #b7950b;">${dados.ajusteSaldo < 0 ? "- " : ""}${valorPrivado(Math.abs(dados.ajusteSaldo))}</strong></div>`
     : "";
 
   // --- RENDERIZAÇÃO: RESUMO GERAL ---

@@ -60,7 +60,7 @@ function atualizarLinhaAjusteSaldoSidebar(temAjuste, valor) {
     );
   }
   linha.style.display = "flex";
-  linha.children[1].textContent = `${valor >= 0 ? "+ " : "- "}${formatCurrency(Math.abs(valor))}`;
+  linha.children[1].textContent = `${valor < 0 ? "- " : ""}${formatCurrency(Math.abs(valor))}`;
 }
 
 export function updateMonthDisplay(callbackRender) {
