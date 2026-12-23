@@ -198,17 +198,25 @@ export function obterDadosFinanceirosAgrupados(date) {
     .filter((t) => t.papel === "envio")
     .reduce((s, t) => s - efeitoDoTransporteNoSaldo(t), 0);
 
+  // 6. Ajuste de saldo (não é receita nem despesa): entra só no Saldo do mês e no Saldo Real.
+  // Valor com sinal (+ acréscimo, − redução); um por mês, mas a soma protege contra duplicidade
+  const ajusteSaldo = transacoesDoMes
+    .filter((t) => t.tipo === CONSTS.TIPO_TRANSACAO.AJUSTE_SALDO)
+    .reduce((s, t) => s + (Number(t.valor) || 0), 0);
+
   const saldoFinal =
     totalReceitas +
     totalResgates +
     transporteRecebido -
-    transporteEnviado -
+    transporteEnviado +
+    ajusteSaldo -
     (despesasTotaisLiquidas + totalAportesGeral);
   const saldoReal =
     totalReceitas +
     totalResgates +
     transporteRecebido -
-    transporteEnviado -
+    transporteEnviado +
+    ajusteSaldo -
     (totalGastoRealCartao +
       totalGastoRealOrdinario -
       totalAjustesDoMes +
@@ -241,6 +249,7 @@ export function obterDadosFinanceirosAgrupados(date) {
     saldoReal: arredondarCentavos(saldoReal),
     transporteRecebido: arredondarCentavos(transporteRecebido),
     transporteEnviado: arredondarCentavos(transporteEnviado),
+    ajusteSaldo: arredondarCentavos(ajusteSaldo),
     gastoPorOrcamento,
     investimentoLiquido: arredondarCentavos(totalAportesGeral - totalResgates),
     taxaInvestimento:
@@ -328,11 +337,20 @@ export function popularModalRelatorio(date) {
       ? `<div class="relatorio-item" title="${doc.nome}"><span>${rotuloCurtoTransporte(doc)}</span><strong style="color: #34495e;">${efeito >= 0 ? "+ " : "- "}${valorPrivado(Math.abs(efeito))}</strong></div>`
       : "";
 
+  // Ajuste de saldo: card exibido só quando o mês tiver ajuste, logo depois das receitas, com o valor com sinal
+  const temAjusteSaldo = transacoesDoMes.some(
+    (t) => t.tipo === CONSTS.TIPO_TRANSACAO.AJUSTE_SALDO,
+  );
+  const cardAjusteSaldo = temAjusteSaldo
+    ? `<div class="relatorio-item"><span>Ajuste de saldo</span><strong style="color: #b7950b;">${dados.ajusteSaldo >= 0 ? "+ " : "- "}${valorPrivado(Math.abs(dados.ajusteSaldo))}</strong></div>`
+    : "";
+
   // --- RENDERIZAÇÃO: RESUMO GERAL ---
   document.getElementById("relatorio-secao-resumo").innerHTML =
     `<section class="relatorio-secao"><h3>Resumo Geral</h3><div class="relatorio-grid">
     ${linhaTransporteRelatorio(transporteRecebidoDoMes, dados.transporteRecebido)}
     <div class="relatorio-item"><span>Receitas Totais</span><strong class="valor-receita">${valorPrivado(dados.totalReceitas)}</strong></div>
+    ${cardAjusteSaldo}
     <div class="relatorio-item"><span>Resgates</span><strong style="color: #9b59b6;">${valorPrivado(dados.totalResgates)}</strong></div>
     <div class="relatorio-item"><span>Despesas Totais</span><strong class="valor-despesa">${valorPrivado(dados.despesasTotaisLiquidas)}</strong></div>
     <div class="relatorio-item"><span>Aportes</span><strong style="color: #3498db;">${valorPrivado(dados.totalAportesGeral)}</strong></div>

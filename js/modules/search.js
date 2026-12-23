@@ -99,10 +99,17 @@ export function renderizarResultadosBusca(resultados, termoBusca) {
       item.tipo === CONSTS.TIPO_TRANSACAO.TRANSPORTE
         ? efeitoDoTransporteNoSaldo(item)
         : null;
+    // Ajuste de saldo: o valor já é gravado com sinal (+ acréscimo, − redução)
+    const valorAjusteSaldo =
+      item.tipo === CONSTS.TIPO_TRANSACAO.AJUSTE_SALDO
+        ? Number(item.valor) || 0
+        : null;
     const valorFormatado =
       efeitoTransporte !== null
         ? `${efeitoTransporte >= 0 ? "+" : "-"} ${valorPrivado(Math.abs(efeitoTransporte))}`
-        : item.tipo === "receita"
+        : valorAjusteSaldo !== null
+          ? `${valorAjusteSaldo >= 0 ? "+" : "-"} ${valorPrivado(Math.abs(valorAjusteSaldo))}`
+          : item.tipo === "receita"
           ? `+ ${valorPrivado(item.valor)}`
           : `- ${valorPrivado(item.valor)}`;
     const classeValor = item.tipo;

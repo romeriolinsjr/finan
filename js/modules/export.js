@@ -159,8 +159,18 @@ export async function gerarExtratoMensalPDF() {
       formatarEfeitoTransporte(dados.transporteRecebido),
     ]);
   }
+  linhasResumo.push(["Receitas Totais", formatCurrency(dados.totalReceitas)]);
+  // Ajuste de saldo: linha só quando o mês tiver ajuste, logo depois das receitas, em mostarda (#b7950b)
+  if (transacoes.some((t) => t.tipo === CONSTS.TIPO_TRANSACAO.AJUSTE_SALDO)) {
+    linhasResumo.push([
+      "Ajuste de saldo",
+      {
+        content: `${dados.ajusteSaldo >= 0 ? "+ " : "- "}${formatCurrency(Math.abs(dados.ajusteSaldo))}`,
+        styles: { textColor: [183, 149, 11] },
+      },
+    ]);
+  }
   linhasResumo.push(
-    ["Receitas Totais", formatCurrency(dados.totalReceitas)],
     ["Resgates", formatCurrency(dados.totalResgates)],
     ["Despesas Totais", formatCurrency(dados.despesasTotaisLiquidas)],
     ["Aportes", formatCurrency(dados.totalAportesGeral)],

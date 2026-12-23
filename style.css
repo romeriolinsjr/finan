@@ -311,6 +311,20 @@ body.modal-aberto {
 #modalTransporteSaldo {
   z-index: 2100 !important;
 }
+/* Formulário do Ajuste de saldo: pela mesma razão, acima da gaveta da sidebar (o ± também a mantém aberta) */
+#modalAjusteSaldo {
+  z-index: 2100 !important;
+}
+/* Link "Calcular pelo saldo da conta" no formulário do Ajuste de saldo */
+.link-calcular-ajuste-saldo {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #3498db;
+  text-decoration: underline;
+  font-size: 0.9em;
+  cursor: pointer;
+}
 
 .summary-item {
   display: flex;
@@ -344,6 +358,35 @@ body.modal-aberto {
   cursor: pointer;
 }
 .sidebar .btn-transporte-saldo:hover {
+  background-color: transparent;
+  color: #ffffff;
+}
+/* Ajuste de saldo (±) ao lado do ⇄: os dois ficam numa linha alinhada à direita, sob o valor do saldo.
+   Dentro dela, o ⇄ perde a própria margem (a linha assume a margem que ele tinha). */
+.sidebar .acoes-saldo-mes {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  margin: -4px 5px 0 0;
+}
+.sidebar .acoes-saldo-mes .btn-transporte-saldo {
+  margin: 0;
+}
+.sidebar .btn-ajuste-saldo {
+  display: block;
+  width: auto;
+  margin: 0;
+  padding: 0 0 0 8px;
+  background-color: transparent;
+  color: #e5c76b;
+  border: none;
+  border-radius: 4px;
+  font-size: 1em;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.sidebar .btn-ajuste-saldo:hover {
   background-color: transparent;
   color: #ffffff;
 }
@@ -471,6 +514,14 @@ body.modal-aberto {
 }
 .transaction-item.transporte .transaction-value {
   color: #34495e;
+}
+
+/* Ajuste de saldo: barra e valor em mostarda */
+.transaction-item.ajuste-saldo {
+  border-left: 5px solid #b7950b;
+}
+.transaction-item.ajuste-saldo .transaction-value {
+  color: #b7950b;
 }
 
 .transaction-item.receita .transaction-name {
@@ -1497,6 +1548,10 @@ body.modal-aberto {
 
 .search-result-item .result-value.transporte {
   color: #34495e;
+}
+
+.search-result-item .result-value.ajuste_saldo {
+  color: #b7950b;
 }
 
 /* ESTILOS PARA A LISTA DE DETALHES DA SÉRIE */
