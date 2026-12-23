@@ -17,6 +17,7 @@ import * as tracker from "./modules/weekly-tracker.js";
 import * as patrimony from "./modules/patrimony.js";
 import * as backup from "./modules/backup.js";
 import * as transporte from "./modules/transporte.js";
+import * as ajusteSaldo from "./modules/ajuste-saldo.js";
 
 document.addEventListener("DOMContentLoaded", () => {
   console.log("Finan Modularizado - JS Carregado");
@@ -564,7 +565,7 @@ document.addEventListener("DOMContentLoaded", () => {
   );
   // No celular, a gaveta se recolhe ao clicar num botão da sidebar (ex.: escolher um contexto),
   // exceto nos botões marcados com data-mantem-sidebar (abrir/fechar todos os orçamentos,
-  // setas de mês do Resumo e ⇄ do Transporte de saldo), para o usuário ver o Resumo atualizado
+  // setas de mês do Resumo, ⇄ do Transporte de saldo e ± do Ajuste de saldo), para o usuário ver o Resumo atualizado
   document.querySelector(".sidebar").addEventListener("click", (e) => {
     if (
       e.target.tagName === "BUTTON" &&
@@ -913,6 +914,14 @@ document.addEventListener("DOMContentLoaded", () => {
           ui.renderizarTransacoesDoMes();
         }
       },
+      // AJUSTE DE SALDO: o ✎ abre o mesmo formulário do ± (o mês da linha é o exibido na Home)
+      abrirModalAjusteSaldo: (mesAno) =>
+        ajusteSaldo.abrirModalAjusteSaldo(mesAno, ui.abrirModalEspecifico),
+      excluirAjusteSaldo: async (ajusteId) => {
+        if (await ajusteSaldo.excluirAjusteSaldo(ajusteId)) {
+          ui.renderizarTransacoesDoMes();
+        }
+      },
     });
   });
 
@@ -936,6 +945,56 @@ document.addEventListener("DOMContentLoaded", () => {
       elements.btnSalvarTransporteSaldo.textContent = "Salvar";
       if (salvou) {
         ui.fecharModalEspecifico(elements.modalTransporteSaldo);
+        ui.renderizarTransacoesDoMes();
+      }
+    });
+  }
+
+  // --- AJUSTE DE SALDO: botão ± no Resumo Financeiro (o mês é o exibido na Home) ---
+  if (elements.btnAjusteSaldo) {
+    elements.btnAjusteSaldo.addEventListener("click", () => {
+      ajusteSaldo.abrirModalAjusteSaldo(
+        utils.getMesAnoChave(state.currentDate),
+        ui.abrirModalEspecifico,
+      );
+    });
+  }
+
+  if (elements.modalAjusteSaldo) {
+    // Prévia do "Novo ajuste" ao digitar o valor ou trocar o sentido
+    elements.valorAjusteSaldo.addEventListener(
+      "input",
+      ajusteSaldo.atualizarPreviaAjusteSaldo,
+    );
+    elements.radioAjusteAcrescimo.addEventListener(
+      "change",
+      ajusteSaldo.atualizarPreviaAjusteSaldo,
+    );
+    elements.radioAjusteReducao.addEventListener(
+      "change",
+      ajusteSaldo.atualizarPreviaAjusteSaldo,
+    );
+    // "Calcular pelo saldo da conta": mostra o campo e calcula a diferença ao digitar
+    elements.btnCalcularAjusteSaldo.addEventListener("click", () => {
+      elements.blocoSaldoContaAjusteSaldo.style.display = "block";
+      elements.saldoContaAjusteSaldo.focus();
+    });
+    elements.saldoContaAjusteSaldo.addEventListener(
+      "input",
+      ajusteSaldo.calcularAjustePeloSaldoDaConta,
+    );
+  }
+
+  if (elements.btnSalvarAjusteSaldo) {
+    elements.btnSalvarAjusteSaldo.addEventListener("click", async () => {
+      // Trava contra cliques múltiplos durante a gravação
+      elements.btnSalvarAjusteSaldo.disabled = true;
+      elements.btnSalvarAjusteSaldo.textContent = "Salvando...";
+      const salvou = await ajusteSaldo.salvarAjusteSaldo();
+      elements.btnSalvarAjusteSaldo.disabled = false;
+      elements.btnSalvarAjusteSaldo.textContent = "Salvar";
+      if (salvou) {
+        ui.fecharModalEspecifico(elements.modalAjusteSaldo);
         ui.renderizarTransacoesDoMes();
       }
     });

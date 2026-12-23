@@ -79,16 +79,27 @@
             <span>Saldo do mês:</span>
             <span id="saldoMes">R$ 0,00</span>
           </div>
-          <!-- Símbolo do Transporte de saldo: na linha de baixo, alinhado à direita, sob o valor do saldo -->
-          <button
-            id="btnTransporteSaldo"
-            class="btn-transporte-saldo"
-            title="Transporte de saldo"
-            aria-label="Transporte de saldo"
-            data-mantem-sidebar
-          >
-            ⇄
-          </button>
+          <!-- Símbolos do Ajuste de saldo (±) e do Transporte de saldo (⇄): na linha de baixo, alinhados à direita, sob o valor do saldo -->
+          <div class="acoes-saldo-mes">
+            <button
+              id="btnAjusteSaldo"
+              class="btn-ajuste-saldo"
+              title="Ajuste de saldo"
+              aria-label="Ajuste de saldo"
+              data-mantem-sidebar
+            >
+              ±
+            </button>
+            <button
+              id="btnTransporteSaldo"
+              class="btn-transporte-saldo"
+              title="Transporte de saldo"
+              aria-label="Transporte de saldo"
+              data-mantem-sidebar
+            >
+              ⇄
+            </button>
+          </div>
         </section>
 
         <!-- Container unificado (Zona de Cor Azul Marinho) -->
@@ -1351,6 +1362,169 @@
             <button
               class="btn-secondary close-button-footer"
               data-modal-id="modalTransporteSaldo"
+              style="width: 100%; padding: 12px; margin: 0"
+            >
+              Voltar / Cancelar
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Ajuste de Saldo (um por mês; soma o valor informado ao ajuste atual) -->
+    <div id="modalAjusteSaldo" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>Ajuste de saldo</h2>
+          <span class="close-button" data-modal-id="modalAjusteSaldo">×</span>
+        </div>
+        <div class="modal-body">
+          <p
+            id="textoMesAjusteSaldo"
+            style="font-weight: 600; color: #b7950b; margin-bottom: 8px"
+          ></p>
+          <p style="font-size: 0.85em; color: #7f8c8d; margin-bottom: 12px">
+            Não conta como receita nem como despesa: entra só no Saldo do mês.
+          </p>
+          <div
+            style="
+              background: #f8f9fa;
+              padding: 10px;
+              border-radius: 6px;
+              margin-bottom: 15px;
+              border-left: 3px solid #b7950b;
+            "
+          >
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                font-size: 0.85em;
+                margin-bottom: 4px;
+              "
+            >
+              <span>Saldo do mês:</span>
+              <strong id="saldoMesAjusteSaldo">R$ 0,00</strong>
+            </div>
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                font-size: 0.85em;
+              "
+            >
+              <span>Ajuste atual:</span>
+              <strong id="valorAtualAjusteSaldo">R$ 0,00</strong>
+            </div>
+          </div>
+          <div style="margin-bottom: 12px">
+            <div style="display: flex; gap: 20px">
+              <label
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 6px;
+                  font-weight: normal;
+                  margin: 0;
+                "
+              >
+                <input
+                  type="radio"
+                  name="sentidoAjusteSaldo"
+                  id="radioAjusteAcrescimo"
+                  value="acrescimo"
+                  checked
+                />
+                Acréscimo
+              </label>
+              <label
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 6px;
+                  font-weight: normal;
+                  margin: 0;
+                "
+              >
+                <input
+                  type="radio"
+                  name="sentidoAjusteSaldo"
+                  id="radioAjusteReducao"
+                  value="reducao"
+                />
+                Redução
+              </label>
+            </div>
+          </div>
+          <div style="margin-bottom: 8px">
+            <label for="valorAjusteSaldo">Valor a somar (R$):</label>
+            <input
+              type="number"
+              id="valorAjusteSaldo"
+              step="0.01"
+              min="0"
+              placeholder="Ex: 35,30"
+            />
+          </div>
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              font-size: 0.9em;
+              margin-bottom: 12px;
+            "
+          >
+            <span>Novo ajuste:</span>
+            <strong id="novoAjusteSaldo" style="color: #b7950b">R$ 0,00</strong>
+          </div>
+          <button
+            type="button"
+            id="btnCalcularAjusteSaldo"
+            class="link-calcular-ajuste-saldo"
+          >
+            Calcular pelo saldo da conta
+          </button>
+          <div id="blocoSaldoContaAjusteSaldo" style="display: none; margin-top: 8px">
+            <label for="saldoContaAjusteSaldo">Saldo da conta (R$):</label>
+            <input
+              type="number"
+              id="saldoContaAjusteSaldo"
+              step="0.01"
+              placeholder="Saldo que aparece no banco"
+            />
+            <p style="font-size: 0.8em; color: #7f8c8d; margin: 4px 0 0">
+              A diferença em relação ao Saldo do mês preenche o valor a somar.
+            </p>
+          </div>
+        </div>
+        <div
+          class="modal-footer"
+          style="padding: 0 20px 25px 20px; border-top: none"
+        >
+          <div
+            style="
+              display: flex;
+              flex-direction: column;
+              gap: 12px;
+              width: 100%;
+            "
+          >
+            <button
+              id="btnSalvarAjusteSaldo"
+              class="btn-primary"
+              style="
+                background-color: #b7950b;
+                width: 100%;
+                padding: 12px;
+                margin: 0;
+                font-weight: 500;
+              "
+            >
+              Salvar
+            </button>
+            <button
+              class="btn-secondary close-button-footer"
+              data-modal-id="modalAjusteSaldo"
               style="width: 100%; padding: 12px; margin: 0"
             >
               Voltar / Cancelar

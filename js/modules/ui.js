@@ -38,6 +38,31 @@ function atualizarLinhaTransporteSidebar(idLinha, rotulo, efeito, ancora) {
   linha.children[1].textContent = `${efeito >= 0 ? "+ " : "- "}${formatCurrency(Math.abs(efeito))}`;
 }
 
+/**
+ * Linha condicional do Ajuste de saldo no Resumo Financeiro da sidebar, entre as receitas (e os resgates)
+ * e as despesas, com o valor com sinal, em mostarda claro (#e5c76b), legível no fundo escuro da sidebar.
+ */
+function atualizarLinhaAjusteSaldoSidebar(temAjuste, valor) {
+  let linha = document.getElementById("linhaResumoAjusteSaldo");
+  if (!temAjuste) {
+    if (linha) linha.style.display = "none";
+    return;
+  }
+  if (!linha) {
+    linha = document.createElement("div");
+    linha.id = "linhaResumoAjusteSaldo";
+    linha.className = "summary-item";
+    linha.style.color = "#e5c76b";
+    linha.innerHTML = "<span>Ajuste de saldo:</span> <span></span>";
+    elements.totalDespesasDisplay.parentElement.insertAdjacentElement(
+      "beforebegin",
+      linha,
+    );
+  }
+  linha.style.display = "flex";
+  linha.children[1].textContent = `${valor >= 0 ? "+ " : "- "}${formatCurrency(Math.abs(valor))}`;
+}
+
 export function updateMonthDisplay(callbackRender) {
   if (!elements.monthPicker) return;
 
@@ -167,6 +192,16 @@ export function atualizarResumoFinanceiro() {
       : null,
     -dados.transporteEnviado,
     elements.saldoMesDisplay.parentElement,
+  );
+
+  // Linha condicional do Ajuste de saldo (só quando o mês tiver ajuste)
+  atualizarLinhaAjusteSaldoSidebar(
+    state.transacoes.some(
+      (t) =>
+        t.mesAnoReferencia === mesAnoAtual &&
+        t.tipo === CONSTS.TIPO_TRANSACAO.AJUSTE_SALDO,
+    ),
+    dados.ajusteSaldo,
   );
 
   elements.saldoMesDisplay.textContent = formatCurrency(dados.saldoFinal);
@@ -525,6 +560,44 @@ export function criarElementoFatura(item, actionsDiv) {
 }
 
 /**
+ * Linha do Ajuste de saldo na Home: nome, valor com sinal (efeito no Saldo do mês) e data da última atualização.
+ * Os botões têm classes próprias, para nunca abrirem o formulário comum de transação nem a pergunta de série.
+ */
+export function criarElementoAjusteSaldo(item, actionsDiv) {
+  const dataFormatada = item.dataAtualizacao
+    ? new Date(parseDateString(item.dataAtualizacao)).toLocaleDateString(
+        "pt-BR",
+        { day: "2-digit", month: "2-digit", year: "numeric" },
+      )
+    : "N/D";
+  const valor = Number(item.valor) || 0;
+
+  const editButton = document.createElement("button");
+  editButton.className = "btn-edit-ajuste-saldo";
+  editButton.innerHTML = "✎";
+  editButton.title = "Atualizar ajuste de saldo";
+  editButton.dataset.mesAno = item.mesAnoReferencia;
+  actionsDiv.appendChild(editButton);
+
+  const deleteButton = document.createElement("button");
+  deleteButton.className = "btn-delete-ajuste-saldo";
+  deleteButton.innerHTML = "✖";
+  deleteButton.title = "Excluir ajuste de saldo";
+  deleteButton.dataset.ajusteId = item.id;
+  actionsDiv.appendChild(deleteButton);
+
+  return `<div class="transaction-main-info">
+                    <div class="transaction-name-category">
+                        <span class="transaction-name">${item.nome}</span>
+                    </div>
+                </div>
+                <div class="transaction-value-date">
+                    <span class="transaction-value">${valor >= 0 ? "+ " : "- "}${formatCurrency(Math.abs(valor))}</span>
+                    <span class="transaction-date">${dataFormatada}</span>
+                </div>`;
+}
+
+/**
  * Linha do Transporte de saldo na Home: nome, etiqueta, valor com sinal (efeito no Saldo do mês) e data.
  * Os botões têm classes próprias, para nunca abrirem o formulário comum de transação nem a pergunta de série.
  */
@@ -819,6 +892,18 @@ export function renderizarTransacoesDoMes() {
         }),
       );
 
+    // Ajuste de saldo: logo depois das receitas e antes dos orçamentos
+    transacoesDoMesVisivel
+      .filter((t) => t.tipo === CONSTS.TIPO_TRANSACAO.AJUSTE_SALDO)
+      .forEach((t) =>
+        itensParaRenderizar.push({
+          ...t,
+          tipoDisplay: CONSTS.TIPO_RENDERIZACAO.AJUSTE_SALDO,
+          ordemMaster: 1.5,
+          dataOrdenacao: parseDateString(t.dataAtualizacao),
+        }),
+      );
+
     transacoesDoMesVisivel
       .filter((t) => t.tipo === CONSTS.TIPO_TRANSACAO.RECEITA)
       .forEach((r) =>
@@ -1050,6 +1135,10 @@ export function renderizarTransacoesDoMes() {
         li.classList.add("transporte");
         detailsDiv.innerHTML = criarElementoTransporte(item, actionsDiv);
         break;
+      case CONSTS.TIPO_RENDERIZACAO.AJUSTE_SALDO:
+        li.classList.add("ajuste-saldo");
+        detailsDiv.innerHTML = criarElementoAjusteSaldo(item, actionsDiv);
+        break;
     }
     li.appendChild(detailsDiv);
     li.appendChild(actionsDiv);
@@ -1201,6 +1290,18 @@ export async function handleTransactionListClick(event, callbacks = {}) {
   if (button.classList.contains("btn-delete-transporte")) {
     if (callbacks.excluirTransporteSaldo)
       await callbacks.excluirTransporteSaldo(button.dataset.transporteId);
+    return;
+  }
+
+  // Ajuste de saldo: botões próprios, tratados antes do fluxo comum de transações
+  if (button.classList.contains("btn-edit-ajuste-saldo")) {
+    if (callbacks.abrirModalAjusteSaldo)
+      callbacks.abrirModalAjusteSaldo(button.dataset.mesAno);
+    return;
+  }
+  if (button.classList.contains("btn-delete-ajuste-saldo")) {
+    if (callbacks.excluirAjusteSaldo)
+      await callbacks.excluirAjusteSaldo(button.dataset.ajusteId);
     return;
   }
 

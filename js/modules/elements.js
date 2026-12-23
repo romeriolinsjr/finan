@@ -406,6 +406,22 @@ export const elements = {
   valorTransporteSaldo: document.getElementById("valorTransporteSaldo"),
   dataTransporteSaldo: document.getElementById("dataTransporteSaldo"),
   btnSalvarTransporteSaldo: document.getElementById("btnSalvarTransporteSaldo"),
+  // AJUSTE DE SALDO (botão no Resumo Financeiro e formulário próprio)
+  btnAjusteSaldo: document.getElementById("btnAjusteSaldo"),
+  modalAjusteSaldo: document.getElementById("modalAjusteSaldo"),
+  textoMesAjusteSaldo: document.getElementById("textoMesAjusteSaldo"),
+  saldoMesAjusteSaldo: document.getElementById("saldoMesAjusteSaldo"),
+  valorAtualAjusteSaldo: document.getElementById("valorAtualAjusteSaldo"),
+  radioAjusteAcrescimo: document.getElementById("radioAjusteAcrescimo"),
+  radioAjusteReducao: document.getElementById("radioAjusteReducao"),
+  valorAjusteSaldo: document.getElementById("valorAjusteSaldo"),
+  novoAjusteSaldo: document.getElementById("novoAjusteSaldo"),
+  btnCalcularAjusteSaldo: document.getElementById("btnCalcularAjusteSaldo"),
+  blocoSaldoContaAjusteSaldo: document.getElementById(
+    "blocoSaldoContaAjusteSaldo",
+  ),
+  saldoContaAjusteSaldo: document.getElementById("saldoContaAjusteSaldo"),
+  btnSalvarAjusteSaldo: document.getElementById("btnSalvarAjusteSaldo"),
   // SETAS DE MÊS DO RESUMO FINANCEIRO (sidebar)
   btnResumoMesAnterior: document.getElementById("btnResumoMesAnterior"),
   btnResumoMesSeguinte: document.getElementById("btnResumoMesSeguinte"),
