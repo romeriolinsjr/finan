@@ -165,7 +165,7 @@ export async function gerarExtratoMensalPDF() {
     linhasResumo.push([
       "Ajuste de saldo",
       {
-        content: `${dados.ajusteSaldo >= 0 ? "+ " : "- "}${formatCurrency(Math.abs(dados.ajusteSaldo))}`,
+        content: `${dados.ajusteSaldo < 0 ? "- " : ""}${formatCurrency(Math.abs(dados.ajusteSaldo))}`,
         styles: { textColor: [183, 149, 11] },
       },
     ]);

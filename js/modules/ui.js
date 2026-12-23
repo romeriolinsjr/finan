@@ -592,7 +592,7 @@ export function criarElementoAjusteSaldo(item, actionsDiv) {
                     </div>
                 </div>
                 <div class="transaction-value-date">
-                    <span class="transaction-value">${valor >= 0 ? "+ " : "- "}${formatCurrency(Math.abs(valor))}</span>
+                    <span class="transaction-value">${valor < 0 ? "- " : ""}${formatCurrency(Math.abs(valor))}</span>
                     <span class="transaction-date">${dataFormatada}</span>
                 </div>`;
 }
