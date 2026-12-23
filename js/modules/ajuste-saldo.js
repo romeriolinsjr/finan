@@ -43,12 +43,9 @@ export function obterAjusteSaldoDoMes(mesAno) {
   );
 }
 
-// Valor a somar com sinal, lido do formulário (+ acréscimo, − redução); 0 se vazio ou inválido
+// Valor a somar com sinal, lido do formulário (sem sinal soma; com "-" na frente subtrai); 0 se vazio ou inválido
 function lerValorASomar() {
-  const valor = arredondarCentavos(
-    parseFloat(elements.valorAjusteSaldo.value) || 0,
-  );
-  return elements.radioAjusteReducao.checked ? -valor : valor;
+  return arredondarCentavos(parseFloat(elements.valorAjusteSaldo.value) || 0);
 }
 
 // Atualiza a linha "Novo ajuste" do formulário (ajuste atual + valor a somar)
@@ -71,10 +68,8 @@ export function calcularAjustePeloSaldoDaConta() {
   if (isNaN(saldoConta)) return;
   const saldoMes = Number(elements.modalAjusteSaldo.dataset.saldoMes) || 0;
   const diferenca = arredondarCentavos(saldoConta - saldoMes);
-  elements.radioAjusteAcrescimo.checked = diferenca >= 0;
-  elements.radioAjusteReducao.checked = diferenca < 0;
   elements.valorAjusteSaldo.value =
-    diferenca !== 0 ? Math.abs(diferenca).toFixed(2) : "";
+    diferenca !== 0 ? diferenca.toFixed(2) : "";
   atualizarPreviaAjusteSaldo();
 }
 
@@ -101,8 +96,6 @@ export function abrirModalAjusteSaldo(mesAno, callbackAbrir) {
   elements.saldoMesAjusteSaldo.innerHTML = valorPrivado(dados.saldoFinal);
   elements.valorAtualAjusteSaldo.innerHTML = valorComSinal(valorAtual);
 
-  elements.radioAjusteAcrescimo.checked = true;
-  elements.radioAjusteReducao.checked = false;
   elements.valorAjusteSaldo.value = "";
   elements.saldoContaAjusteSaldo.value = "";
   elements.blocoSaldoContaAjusteSaldo.style.display = "none";

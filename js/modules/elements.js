@@ -412,8 +412,6 @@ export const elements = {
   textoMesAjusteSaldo: document.getElementById("textoMesAjusteSaldo"),
   saldoMesAjusteSaldo: document.getElementById("saldoMesAjusteSaldo"),
   valorAtualAjusteSaldo: document.getElementById("valorAtualAjusteSaldo"),
-  radioAjusteAcrescimo: document.getElementById("radioAjusteAcrescimo"),
-  radioAjusteReducao: document.getElementById("radioAjusteReducao"),
   valorAjusteSaldo: document.getElementById("valorAjusteSaldo"),
   novoAjusteSaldo: document.getElementById("novoAjusteSaldo"),
   btnCalcularAjusteSaldo: document.getElementById("btnCalcularAjusteSaldo"),
